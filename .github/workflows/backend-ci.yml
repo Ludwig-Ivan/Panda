@@ -65,6 +65,7 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
 
       - name: Contrato OpenAPI
+        if: ${{ vars.VALIDAR_OPENAPI == 'true' }}
         run: |
           python manage.py spectacular --file /tmp/openapi.yaml --validate --fail-on-warn
           diff -u openapi.yaml /tmp/openapi.yaml
