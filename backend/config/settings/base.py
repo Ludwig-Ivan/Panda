@@ -158,6 +158,7 @@ REST_FRAMEWORK = {
         "user": "60/min",
         "anon": "60/min",
         "estimaciones": "5/min",
+        "asistente": "20/min",
         "login": "10/900s",
         "registro": "10/900s",
     },
