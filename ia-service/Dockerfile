@@ -19,7 +19,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1 \
-    IA_MODELO_DIR=/modelos
+    IA_MODELO_DIR=/modelos \
+    LOG_FORMATO=json
 
 WORKDIR /app
 RUN useradd --create-home --uid 1000 ia && mkdir -p /modelos && chown ia /modelos
@@ -36,4 +37,6 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=120s \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"
 # Un solo worker: cada worker cargaría su propia copia del modelo (~1.5 GB de RAM o VRAM)
-CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+# --no-access-log: el access log de uvicorn imprime la query string; el middleware de observabilidad registra la
+# plantilla de la ruta sin datos personales (T-228).
+CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]

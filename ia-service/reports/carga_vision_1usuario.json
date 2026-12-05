@@ -1,0 +1,17 @@
+{
+  "ruta": "vision",
+  "usuarios": 1,
+  "duracion_s": 20.0,
+  "peticiones": 82,
+  "por_segundo": 4.09,
+  "errores": 0,
+  "pct_errores": 0.0,
+  "p50_ms": 240,
+  "p95_ms": 304,
+  "p99_ms": 324,
+  "media_ms": 244,
+  "status": {
+    "200": 82
+  },
+  "etiqueta": "CPU 2 vCPU, 1 usuario"
+}
