@@ -117,8 +117,12 @@ def _extraccion_falsa(texto: str) -> str:
     return json.dumps({"alimentos": alimentos}, ensure_ascii=False)
 
 
+_TEMAS = ("com", "calor", "kcal", "nutri", "aliment", "bebi", "agua", "activ", "ejerc", "camin", "proteina", "hola")
+
+
 class LLMFalso:
-    """Determinista. Por defecto: extrae «N g de X», elige la opción 1 y responde un texto fijo en el asistente.
+    """Determinista. Por defecto: extrae «N g de X», elige la opción 1, clasifica el tema por palabras clave y
+    responde un texto fijo en el asistente.
 
     En pruebas se le puede pasar `responder(sistema, usuario) -> str` para simular cualquier salida, incluidas las
     inválidas.
@@ -138,4 +142,7 @@ class LLMFalso:
             return _extraccion_falsa(usuario.rsplit("Texto:", 1)[-1].split("\nJSON:")[0])
         if '"opcion"' in sistema:
             return '{"opcion": 1}'
+        if '"en_tema"' in sistema:
+            en_tema = any(t in usuario.lower() for t in _TEMAS)
+            return json.dumps({"en_tema": en_tema})
         return "Respuesta de prueba del asistente."

@@ -19,6 +19,7 @@ from fastapi import FastAPI
 from . import salud
 from .actividad import compendio as compendio_actividad
 from .actividad.router import router as actividad_router
+from .asistente.router import router as asistente_router
 from .config import Settings, get_settings
 from .errores import registrar_manejadores
 from .estado import Estado
@@ -90,9 +91,9 @@ def create_app(settings: Settings | None = None, cargar: bool = True) -> FastAPI
 
     app = FastAPI(
         title="Panda · Servicio de IA",
-        version="0.1.0",
+        version="0.2.0",
         lifespan=lifespan,
-        description="Estimación de nutrientes desde una foto y minutos de actividad. Solo para el backend.",
+        description="Nutrientes por foto o por texto, minutos de actividad y asistente. Solo para el backend.",
     )
     app.state.estado = Estado()
     app.dependency_overrides[get_settings] = lambda: settings
@@ -102,6 +103,7 @@ def create_app(settings: Settings | None = None, cargar: bool = True) -> FastAPI
     app.include_router(vision_router)
     app.include_router(actividad_router)
     app.include_router(texto_router)
+    app.include_router(asistente_router)
     if settings.demo:
         from .demo import router as demo_router
 
