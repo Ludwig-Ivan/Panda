@@ -22,3 +22,4 @@ ignore = ["S101"]   # assert en pruebas
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S105", "S106"]
 "scripts/*" = ["S603", "S607"]
+"app/texto/extraccion.py" = ["E501"]  # el prompt se conserva igual que en el notebook

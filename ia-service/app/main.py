@@ -23,11 +23,13 @@ from .config import Settings, get_settings
 from .errores import registrar_manejadores
 from .estado import Estado
 from .limite import LimiteTamano
+from .texto.router import router as texto_router
 from .vision.rango import Metricas
 from .vision.router import router as vision_router
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("ia")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # httpx registra URLs completas en INFO
 
 
 def _fabrica_vision(settings: Settings):
@@ -45,10 +47,34 @@ def _fabrica_vision(settings: Settings):
     return _cargar
 
 
+def _fabrica_llm(settings: Settings):
+    from .llm import LLMFalso, LLMOpenAI, LLMTransformers
+
+    if settings.llm == "openai":
+        return lambda: LLMOpenAI(settings.llm_url, settings.llm_modelo, settings.llm_api_key, settings.llm_timeout_s)
+    if settings.llm == "transformers":
+        return lambda: LLMTransformers(settings.llm_modelo, settings.dispositivo)
+    return LLMFalso
+
+
+def _fabrica_usda(settings: Settings):
+    from .texto.usda import CacheUSDA, ClienteUSDA, USDADesactivado
+
+    if not settings.usda_api_key:
+        log.warning("IA_USDA_API_KEY vacío: sin respaldo en USDA, solo se usará la BAM")
+        return USDADesactivado
+    return lambda: ClienteUSDA(settings.usda_api_key, CacheUSDA(settings.usda_cache_path, settings.usda_cache_dias))
+
+
 def cargar_componentes(estado: Estado, settings: Settings, en_segundo_plano: bool = True) -> None:
+    from .texto import bam
+
     estado.cargar("compendios", lambda: compendio_actividad.cargar(settings.compendios_dir), en_segundo_plano=False)
     estado.cargar("metricas", lambda: Metricas.desde_archivo(settings.metricas_path), en_segundo_plano=False)
+    estado.cargar("bam", lambda: bam.cargar(settings.bam_path, settings.bam_columnas), en_segundo_plano=False)
+    estado.cargar("usda", _fabrica_usda(settings), en_segundo_plano=False)
     estado.cargar("vision", _fabrica_vision(settings), en_segundo_plano=en_segundo_plano)
+    estado.cargar("llm", _fabrica_llm(settings), en_segundo_plano=en_segundo_plano)
 
 
 def create_app(settings: Settings | None = None, cargar: bool = True) -> FastAPI:
@@ -75,6 +101,7 @@ def create_app(settings: Settings | None = None, cargar: bool = True) -> FastAPI
     app.include_router(salud.router)
     app.include_router(vision_router)
     app.include_router(actividad_router)
+    app.include_router(texto_router)
     if settings.demo:
         from .demo import router as demo_router
 

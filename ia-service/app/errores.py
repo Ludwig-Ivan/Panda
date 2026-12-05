@@ -43,6 +43,16 @@ class ParametrosInvalidos(ErrorIA):
     status_code, code, message = 422, "VALIDATION_ERROR", "Revisa los datos enviados."
 
 
+class TextoNoInterpretable(ErrorIA):
+    status_code, code = 422, "TEXT_NOT_UNDERSTOOD"
+    message = "No pude identificar alimentos en el texto. Escríbelo con más detalle (ej. «2 tacos de pollo»)."
+
+
+class AlimentosNoEncontrados(ErrorIA):
+    status_code, code = 422, "FOOD_NOT_FOUND"
+    message = "No encontré ninguno de los alimentos en la BAM ni en USDA."
+
+
 class ModeloNoListo(ErrorIA):
     status_code, code, message = 503, "MODEL_NOT_READY", "El modelo todavía no está cargado."
 
