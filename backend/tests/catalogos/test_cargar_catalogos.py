@@ -24,7 +24,7 @@ def test_carga_idempotente_y_el_curado_gana(tmp_path):
 
 @pytest.mark.xfail(
     strict=True,
-    reason=("T-138: Se pospone intencionalmente completar el catálogo " "hasta alcanzar el mínimo de 50 alimentos."),
+    reason=("T-138: Se pospone intencionalmente completar el catálogo hasta alcanzar el mínimo de 50 alimentos."),
 )
 def test_los_csv_del_repositorio_cumplen_las_restricciones():
     call_command("cargar_catalogos")  # falla con IntegrityError si un MET no cuadra con su intensidad
