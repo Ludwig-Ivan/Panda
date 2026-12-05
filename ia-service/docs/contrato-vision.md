@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Propuesta: pendiente de acordar con Iván (backend) |
+| **Estado** | Opción A implementada sin cambiar el contrato (2026-12-05); falta la aprobación de Iván |
 | **Autora** | Estefanía López Rivas |
 | **Bloquea** | HU-74 (SCRUM-637), el adaptador real en el backend |
 | **Fecha** | 2026-11-25 |
@@ -101,4 +101,23 @@ Cuando haya decisión, se registra en la sección 6 y se cierra SCRUM-768.
 
 ## 6. Decisión
 
-*Pendiente.*
+**Propuesta implementada (2026-12-05), pendiente de que Iván la apruebe:** opción A, pero **sin cambiar el contrato
+`VisionProvider`**. El adaptador `backend/panda/estimacion/adaptadores/ia_propia.py` (HU-74) convierte los totales en
+un solo `AlimentoDetectado`:
+
+| Campo del contrato | Valor | Ejemplo con la respuesta de la sección 2 |
+|---|---|---|
+| `nombre` | «Platillo (estimado por foto)» | — |
+| `gramos` | masa estimada (entre 1 y 2 000 g, el límite de `comida_items`) | 298.1 |
+| `kcal_100g_estimada` | kcal ÷ masa × 100 (máximo 900, el límite de `alimentos`) | 138.31 |
+| `confianza` | 1 − %MAE de calorías del test | 0.83 |
+| `es_comida` | `false` si la masa estimada es menor a 1 g | `true` |
+
+`kcal_100g_estimada` es el campo que el contrato ya tenía para alimentos que no están en el catálogo, así que
+`EstimationService` (SCRUM-636) no necesita una rama nueva: el item queda con `fuente_kcal = estimado_ia`,
+`requiere_revision = true` y un rango más amplio, y la persona puede corregirlo o reemplazarlo por alimentos del
+catálogo.
+
+Para cerrar SCRUM-768 falta: (1) que Iván confirme el texto del nombre y que el rango lo calcule el backend con su
+factor por confianza; (2) actualizar la redacción de AD-06: *«las kcal de una foto las estima el modelo de visión;
+el backend las recalcula cuando la persona corrige»*.

@@ -256,7 +256,10 @@ PANDA: dict[str, Any] = {  # anotado para que mypy permita settings.PANDA["..."]
         "MINIMO_DESEADO": 3,
     },
     "VISION": {
-        "PROVIDER": env("VISION_PROVIDER", default="panda.estimacion.adaptadores.fake.FakeVisionProvider"),
+        # Alias `fake` o `ia_propia`, o la ruta completa de la clase (panda/estimacion/fabrica.py)
+        "PROVIDER": env("VISION_PROVIDER", default="fake"),
+        "IA_SERVICE_URL": env("IA_SERVICE_URL", default=""),  # p. ej. http://ia:8000 en la red privada
+        "API_KEY": env("VISION_API_KEY", default=""),  # una de las IA_API_KEYS del servicio de IA
         "PRESUPUESTO_S": 13.0,
         "MIN_RESTANTE_REINTENTO_S": 3.0,
         "REINTENTOS": 1,
