@@ -1,4 +1,3 @@
-# panda/comidas/views.py
 from djangorestframework_camel_case.parser import CamelCaseMultiPartParser
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
@@ -11,10 +10,14 @@ from panda.comun.idempotencia import con_idempotencia
 from panda.identidad.permisos import TienePerfilYConsentimientos
 
 from . import services
+from .models import Correccion
 from .serializers import (
     ComidaManualSerializer,
     ComidaSerializer,
+    CorreccionSerializer,
     EstimacionEntradaSerializer,
+    ItemEdicionSerializer,
+    ItemEntradaSerializer,
 )
 
 PERMISOS_CON_PERFIL = [IsAuthenticated, TienePerfilYConsentimientos]
@@ -73,3 +76,35 @@ class ComidaDetalleView(APIView):
     @extend_schema(responses=ComidaSerializer, tags=["Comidas"])
     def get(self, request, comida_id):
         return respuesta_comida(services.obtener_comida(request.user, comida_id))
+
+
+class ItemsView(APIView):
+    permission_classes = PERMISOS_CON_PERFIL
+
+    @extend_schema(request=ItemEntradaSerializer, responses=ComidaSerializer, tags=["Correcciones"])
+    def post(self, request, comida_id):
+        entrada = ItemEntradaSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        return respuesta_comida(services.agregar_item(request.user, comida_id, entrada.validated_data))
+
+
+class ItemDetalleView(APIView):
+    permission_classes = PERMISOS_CON_PERFIL
+
+    @extend_schema(request=ItemEdicionSerializer, responses=ComidaSerializer, tags=["Correcciones"])
+    def patch(self, request, comida_id, item_id):
+        entrada = ItemEdicionSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        return respuesta_comida(services.editar_item(request.user, comida_id, item_id, entrada.validated_data))
+
+    @extend_schema(responses=ComidaSerializer, tags=["Correcciones"])
+    def delete(self, request, comida_id, item_id):
+        return respuesta_comida(services.eliminar_item(request.user, comida_id, item_id))
+
+
+class CorreccionesView(APIView):
+    @extend_schema(responses=CorreccionSerializer(many=True), tags=["Correcciones"])
+    def get(self, request, comida_id):
+        services.obtener_comida(request.user, comida_id)  # 404 si no es suya
+        correcciones = Correccion.objects.filter(comida_id=comida_id)
+        return Response({"data": CorreccionSerializer(correcciones, many=True).data})

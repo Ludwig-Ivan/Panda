@@ -11,7 +11,7 @@ from panda.dominio.recomendacion import mensaje_para
 from panda.recomendacion.models import Recomendacion, RecomendacionItem
 from panda.recomendacion.services import parametros
 
-from .models import Comida, ComidaItem
+from .models import Comida, ComidaItem, Correccion
 
 
 def _recomendacion(comida) -> Recomendacion | None:
@@ -137,6 +137,12 @@ class ComidaSerializer(serializers.ModelSerializer):
         return settings.PANDA["AVISOS"]
 
 
+class CorreccionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Correccion
+        fields = ["id", "item_id", "tipo", "valor_anterior", "valor_nuevo", "created_at"]
+
+
 # --- Entrada -----------------------------------------------------------------
 
 
@@ -162,6 +168,23 @@ class ItemEntradaSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 "Indica un alimento del catálogo o un nombre con sus kcal por 100 g.", code="item_formato"
             )
+        return datos
+
+
+class ItemEdicionSerializer(ItemEntradaSerializer):
+    porcion_g = serializers.DecimalField(
+        required=False, max_digits=6, decimal_places=1, min_value=Decimal("1"), max_value=Decimal("2000")
+    )
+
+    def validate(self, datos):
+        if not datos:
+            raise serializers.ValidationError("Envía al menos un campo para corregir.", code="empty")
+        if "alimento_id" in datos and "nombre" in datos:
+            raise serializers.ValidationError("Usa alimentoId o nombre, no ambos.", code="item_formato")
+        if "nombre" in datos and "kcal_100g" not in datos:
+            raise serializers.ValidationError({"kcal_100g": "Es obligatorio cuando indicas un nombre."})
+        if "kcal_100g" in datos and "nombre" not in datos:
+            raise serializers.ValidationError({"nombre": "Es obligatorio cuando indicas kcal por 100 g."})
         return datos
 
 
