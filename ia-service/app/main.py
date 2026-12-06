@@ -48,6 +48,12 @@ def _fabrica_vision(settings: Settings):
     return _cargar
 
 
+def _fabrica_filtro(settings: Settings):
+    from .vision.filtro import FiltroSiglip
+
+    return lambda: FiltroSiglip.cargar(settings.filtro_comida_modelo, settings.dispositivo)
+
+
 def _fabrica_llm(settings: Settings):
     from .llm import LLMFalso, LLMOpenAI, LLMTransformers
 
@@ -75,6 +81,8 @@ def cargar_componentes(estado: Estado, settings: Settings, en_segundo_plano: boo
     estado.cargar("bam", lambda: bam.cargar(settings.bam_path, settings.bam_columnas), en_segundo_plano=False)
     estado.cargar("usda", _fabrica_usda(settings), en_segundo_plano=False)
     estado.cargar("vision", _fabrica_vision(settings), en_segundo_plano=en_segundo_plano)
+    if settings.filtro_comida == "siglip":
+        estado.cargar("filtro", _fabrica_filtro(settings), en_segundo_plano=en_segundo_plano)
     estado.cargar("llm", _fabrica_llm(settings), en_segundo_plano=en_segundo_plano)
 
 
