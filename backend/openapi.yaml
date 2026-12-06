@@ -5,6 +5,76 @@ info:
   description: API del MVP de Panda para estimar calorías a partir de una foto y recomendar
     actividad física.
 paths:
+  /actividad/calcular:
+    post:
+      operationId: actividad_calcular_create
+      description: Minutos de una actividad para el gasto de unas kcal, con el peso
+        y la edad del perfil (HU-85).
+      tags:
+      - Actividad
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalculoActividadEntradaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                description: 'AI_BAD_RESPONSE: el servicio de IA respondió algo inesperado'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                description: 'AI_UNAVAILABLE: el servicio de IA no respondió tras
+                  un reintento'
+          description: ''
+  /actividad/catalogo:
+    get:
+      operationId: actividad_catalogo_retrieve
+      description: Actividades del compendio 2024 que corresponde a la edad del perfil.
+      parameters:
+      - in: query
+        name: categoria
+        schema:
+          type: string
+      tags:
+      - Actividad
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                description: 'AI_BAD_RESPONSE: el servicio de IA respondió algo inesperado'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                description: 'AI_UNAVAILABLE: el servicio de IA no respondió tras
+                  un reintento'
+          description: ''
   /actividades:
     get:
       operationId: actividades_retrieve
@@ -42,6 +112,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListaAlimentos'
+          description: ''
+  /asistente:
+    post:
+      operationId: asistente_create
+      description: Asistente de alimentación (HU-63). Las conversaciones no se guardan.
+      tags:
+      - Asistente
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreguntaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaAsistente'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                description: 'AI_BAD_RESPONSE: el servicio de IA respondió algo inesperado'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                description: 'AI_UNAVAILABLE: el servicio de IA no respondió tras
+                  un reintento'
           description: ''
   /auth/login:
     post:
@@ -393,6 +497,47 @@ paths:
       responses:
         '204':
           description: No response body
+  /comidas/texto:
+    post:
+      operationId: comidas_texto_create
+      description: Registra una comida a partir de una descripción. Queda en borrador
+        para que la persona la confirme.
+      tags:
+      - Comidas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TextoEntradaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComidaTexto'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                description: TEXT_NOT_UNDERSTOOD o FOOD_NOT_FOUND
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                description: 'AI_BAD_RESPONSE: el servicio de IA respondió algo inesperado'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                description: 'AI_UNAVAILABLE: el servicio de IA no respondió tras
+                  un reintento'
+          description: ''
   /consentimientos:
     get:
       operationId: consentimientos_retrieve
@@ -649,6 +794,24 @@ components:
       - kcal100g
       - nombre
       - porcionTipicaG
+    CalculoActividadEntradaRequest:
+      type: object
+      properties:
+        kcal:
+          type: number
+          format: double
+          maximum: 5000
+          minimum: 1
+        codigo:
+          type: string
+          minLength: 1
+          maxLength: 10
+        neto:
+          type: boolean
+          default: true
+      required:
+      - codigo
+      - kcal
     Comida:
       type: object
       properties:
@@ -706,6 +869,40 @@ components:
       - kcal
       - recomendacion
       - updatedAt
+    ComidaDesdeTexto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        estado:
+          $ref: '#/components/schemas/EstadoComidaEnum'
+        origen:
+          $ref: '#/components/schemas/OrigenComidaEnum'
+        consumidaAt:
+          type: string
+          format: date-time
+        kcalTotal:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        kcalMin:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        kcalMax:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComidaItemDesdeTexto'
+          readOnly: true
+      required:
+      - id
+      - items
     ComidaItem:
       type: object
       properties:
@@ -751,6 +948,68 @@ components:
       - fuenteKcal
       - id
       - kcal
+      - kcalMax
+      - kcalMin
+      - nombre
+      - origen
+      - porcionG
+      - requiereRevision
+    ComidaItemDesdeTexto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nombre:
+          type: string
+          maxLength: 100
+        porcionG:
+          type: number
+          format: double
+          maximum: 100000
+          minimum: -100000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        kcal100g:
+          type: number
+          format: double
+          maximum: 10000
+          minimum: -10000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        kcal:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        kcalMin:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        kcalMax:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        confianza:
+          type: number
+          format: double
+          maximum: 10
+          minimum: -10
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          nullable: true
+        origen:
+          $ref: '#/components/schemas/OrigenItemEnum'
+        fuenteKcal:
+          $ref: '#/components/schemas/FuenteKcalEnum'
+        requiereRevision:
+          type: boolean
+          readOnly: true
+      required:
+      - fuenteKcal
+      - id
+      - kcal
+      - kcal100g
       - kcalMax
       - kcalMin
       - nombre
@@ -811,6 +1070,29 @@ components:
       - kcal
       - resumenAlimentos
       - tieneFoto
+    ComidaTexto:
+      type: object
+      description: Solo para documentar POST /comidas/texto en OpenAPI.
+      properties:
+        comida:
+          $ref: '#/components/schemas/ComidaDesdeTexto'
+        fuentes:
+          type: array
+          items:
+            $ref: '#/components/schemas/FuenteAlimento'
+        noEncontrados:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoEncontrado'
+        avisos:
+          type: array
+          items:
+            type: string
+      required:
+      - avisos
+      - comida
+      - fuentes
+      - noEncontrados
     ConsentimientoAceptado:
       type: object
       properties:
@@ -921,6 +1203,24 @@ components:
           format: date-time
       required:
       - foto
+    FuenteAlimento:
+      type: object
+      properties:
+        ingrediente:
+          type: string
+        coincidencia:
+          type: string
+        fuente:
+          type: string
+          description: '"BAM" o "USDA <tipo> #<fdcId>"'
+        porcion:
+          type: string
+          description: indicada o estimada
+      required:
+      - coincidencia
+      - fuente
+      - ingrediente
+      - porcion
     FuenteKcalEnum:
       enum:
       - catalogo
@@ -1007,6 +1307,20 @@ components:
         * `ligero` - Ligero
         * `moderado` - Moderado
         * `alto` - Alto
+    NoEncontrado:
+      type: object
+      properties:
+        ingrediente:
+          type: string
+        gramos:
+          type: number
+          format: double
+        motivo:
+          type: string
+      required:
+      - gramos
+      - ingrediente
+      - motivo
     OrigenComidaEnum:
       enum:
       - foto
@@ -1139,6 +1453,20 @@ components:
           maxItems: 10
       required:
       - actividadIds
+    PreguntaRequest:
+      type: object
+      properties:
+        mensaje:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        historial:
+          type: array
+          items:
+            $ref: '#/components/schemas/TurnoRequest'
+          maxItems: 10
+      required:
+      - mensaje
     RangoKcal:
       type: object
       properties:
@@ -1216,6 +1544,24 @@ components:
       - accessToken
       - expiresIn
       - tokenType
+    RespuestaAsistente:
+      type: object
+      properties:
+        respuesta:
+          type: string
+        enTema:
+          type: boolean
+      required:
+      - enTema
+      - respuesta
+    RolEnum:
+      enum:
+      - usuario
+      - asistente
+      type: string
+      description: |-
+        * `usuario` - usuario
+        * `asistente` - asistente
     Sesion:
       type: object
       description: Solo para documentar la respuesta en OpenAPI.
@@ -1243,6 +1589,18 @@ components:
         * `femenino` - Femenino
         * `masculino` - Masculino
         * `no_indica` - Prefiero no indicar
+    TextoEntradaRequest:
+      type: object
+      properties:
+        texto:
+          type: string
+          minLength: 3
+          maxLength: 500
+        consumidaAt:
+          type: string
+          format: date-time
+      required:
+      - texto
     TipoConsentimientoEnum:
       enum:
       - privacidad
@@ -1263,6 +1621,18 @@ components:
         * `agregar` - Agregar
         * `editar` - Editar
         * `eliminar` - Eliminar
+    TurnoRequest:
+      type: object
+      properties:
+        rol:
+          $ref: '#/components/schemas/RolEnum'
+        texto:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - rol
+      - texto
     Usuario:
       type: object
       properties:
