@@ -1,0 +1,1297 @@
+openapi: 3.0.3
+info:
+  title: Panda API
+  version: 1.0.0
+  description: API del MVP de Panda para estimar calorías a partir de una foto y recomendar
+    actividad física.
+paths:
+  /actividades:
+    get:
+      operationId: actividades_retrieve
+      tags:
+      - Catálogos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaActividades'
+          description: ''
+  /alimentos:
+    get:
+      operationId: alimentos_retrieve
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        required: true
+      tags:
+      - Catálogos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaAlimentos'
+          description: ''
+  /auth/login:
+    post:
+      operationId: auth_login_create
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+          description: ''
+  /auth/logout:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - Auth
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /auth/refresh:
+    post:
+      operationId: auth_refresh_create
+      tags:
+      - Auth
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Renovacion'
+          description: ''
+  /auth/registro:
+    post:
+      operationId: auth_registro_create
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+          description: ''
+  /comidas:
+    get:
+      operationId: comidas_list
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: desde
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: estado
+        schema:
+          enum:
+          - borrador
+          - confirmada
+          type: string
+          default: confirmada
+          minLength: 1
+        description: |-
+          * `borrador` - Borrador
+          * `confirmada` - Confirmada
+      - in: query
+        name: hasta
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+      tags:
+      - Comidas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ComidaResumen'
+          description: ''
+    post:
+      operationId: comidas_create
+      tags:
+      - Comidas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComidaManualRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comida'
+          description: ''
+    delete:
+      operationId: comidas_historial_destroy
+      parameters:
+      - in: header
+        name: X-Confirm
+        schema:
+          type: string
+        required: true
+      tags:
+      - Comidas
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /comidas/{comida_id}:
+    get:
+      operationId: comidas_retrieve
+      parameters:
+      - in: path
+        name: comida_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Comidas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comida'
+          description: ''
+    patch:
+      operationId: comidas_partial_update
+      parameters:
+      - in: path
+        name: comida_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Comidas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedComidaPatchRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comida'
+          description: ''
+    delete:
+      operationId: comidas_destroy
+      parameters:
+      - in: path
+        name: comida_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Comidas
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /comidas/{comida_id}/correcciones:
+    get:
+      operationId: comidas_correcciones_list
+      parameters:
+      - in: path
+        name: comida_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Correcciones
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Correccion'
+          description: ''
+  /comidas/{comida_id}/foto:
+    get:
+      operationId: comidas_foto_retrieve
+      parameters:
+      - in: path
+        name: comida_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: redirect
+        schema:
+          type: boolean
+      tags:
+      - Comidas
+      security:
+      - jwtAuth: []
+      responses:
+        '302':
+          description: No response body
+    delete:
+      operationId: comidas_foto_destroy
+      parameters:
+      - in: path
+        name: comida_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Comidas
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /comidas/{comida_id}/items:
+    post:
+      operationId: comidas_items_create
+      parameters:
+      - in: path
+        name: comida_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Correcciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemEntradaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comida'
+          description: ''
+  /comidas/{comida_id}/items/{item_id}:
+    patch:
+      operationId: comidas_items_partial_update
+      parameters:
+      - in: path
+        name: comida_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Correcciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedItemEdicionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comida'
+          description: ''
+    delete:
+      operationId: comidas_items_destroy
+      parameters:
+      - in: path
+        name: comida_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Correcciones
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /consentimientos:
+    get:
+      operationId: consentimientos_retrieve
+      tags:
+      - Cuenta
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoConsentimientos'
+          description: ''
+    post:
+      operationId: consentimientos_create
+      tags:
+      - Cuenta
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentimientosEntradaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoConsentimientos'
+          description: ''
+  /estimaciones:
+    post:
+      operationId: estimaciones_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+      tags:
+      - Estimaciones
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EstimacionEntradaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comida'
+          description: ''
+  /perfil:
+    get:
+      operationId: perfil_retrieve
+      tags:
+      - Perfil
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Perfil'
+          description: ''
+    put:
+      operationId: perfil_update
+      tags:
+      - Perfil
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PerfilRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Perfil'
+          description: ''
+  /perfil/preferencias-actividad:
+    get:
+      operationId: perfil_preferencias_actividad_retrieve
+      tags:
+      - Perfil
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferencias'
+          description: ''
+    put:
+      operationId: perfil_preferencias_actividad_update
+      tags:
+      - Perfil
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferenciasRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferencias'
+          description: ''
+  /usuarios/me:
+    get:
+      operationId: usuarios_me_retrieve
+      tags:
+      - Cuenta
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+    patch:
+      operationId: usuarios_me_partial_update
+      tags:
+      - Cuenta
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUsuarioRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usuario'
+          description: ''
+    delete:
+      operationId: usuarios_me_destroy
+      tags:
+      - Cuenta
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /usuarios/me/exportacion:
+    get:
+      operationId: usuarios_me_exportacion_retrieve
+      description: 'RNF-CU-02: el usuario descarga todos sus datos en JSON.'
+      tags:
+      - Cuenta
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+components:
+  schemas:
+    Actividad:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nombre:
+          type: string
+          maxLength: 80
+        met:
+          type: number
+          format: double
+        intensidad:
+          $ref: '#/components/schemas/IntensidadEnum'
+      required:
+      - id
+      - intensidad
+      - met
+      - nombre
+    ActividadRecomendada:
+      type: object
+      properties:
+        actividadId:
+          type: integer
+        nombre:
+          type: string
+        met:
+          type: number
+          format: double
+        intensidad:
+          type: string
+        duracionMin:
+          type: integer
+          maximum: 32767
+          minimum: -32768
+        sesiones:
+          type: integer
+          maximum: 32767
+          minimum: -32768
+        kcalEstimadas:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        esPreferida:
+          type: boolean
+      required:
+      - actividadId
+      - duracionMin
+      - intensidad
+      - kcalEstimadas
+      - met
+      - nombre
+    Alimento:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nombre:
+          type: string
+          maxLength: 100
+        kcal100g:
+          type: number
+          format: double
+        porcionTipicaG:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - id
+      - kcal100g
+      - nombre
+      - porcionTipicaG
+    Comida:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        estado:
+          $ref: '#/components/schemas/EstadoComidaEnum'
+        origen:
+          $ref: '#/components/schemas/OrigenComidaEnum'
+        consumidaAt:
+          type: string
+          format: date-time
+        fotoUrl:
+          type: string
+          nullable: true
+          readOnly: true
+        fotoGuardada:
+          type: boolean
+          readOnly: true
+        kcal:
+          allOf:
+          - $ref: '#/components/schemas/RangoKcal'
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComidaItem'
+        recomendacion:
+          allOf:
+          - $ref: '#/components/schemas/Recomendacion'
+          nullable: true
+          readOnly: true
+        avisos:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - avisos
+      - createdAt
+      - fotoGuardada
+      - fotoUrl
+      - id
+      - items
+      - kcal
+      - recomendacion
+      - updatedAt
+    ComidaItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        alimentoId:
+          type: integer
+          nullable: true
+        nombre:
+          type: string
+          readOnly: true
+        porcionG:
+          type: number
+          format: double
+        kcal:
+          type: integer
+          readOnly: true
+        kcalMin:
+          type: integer
+          readOnly: true
+        kcalMax:
+          type: integer
+          readOnly: true
+        confianza:
+          type: number
+          format: double
+          nullable: true
+        origen:
+          allOf:
+          - $ref: '#/components/schemas/OrigenItemEnum'
+          readOnly: true
+        fuenteKcal:
+          allOf:
+          - $ref: '#/components/schemas/FuenteKcalEnum'
+          readOnly: true
+        requiereRevision:
+          type: boolean
+      required:
+      - alimentoId
+      - confianza
+      - fuenteKcal
+      - id
+      - kcal
+      - kcalMax
+      - kcalMin
+      - nombre
+      - origen
+      - porcionG
+      - requiereRevision
+    ComidaManualRequest:
+      type: object
+      properties:
+        consumidaAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemEntradaRequest'
+      required:
+      - items
+    ComidaPatchEstadoEnum:
+      enum:
+      - confirmada
+      type: string
+      description: '* `confirmada` - confirmada'
+    ComidaResumen:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        estado:
+          $ref: '#/components/schemas/EstadoComidaEnum'
+        origen:
+          $ref: '#/components/schemas/OrigenComidaEnum'
+        consumidaAt:
+          type: string
+          format: date-time
+        tieneFoto:
+          type: boolean
+          readOnly: true
+        kcal:
+          allOf:
+          - $ref: '#/components/schemas/RangoKcal'
+          readOnly: true
+        resumenAlimentos:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        actividadPrincipal:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+      required:
+      - actividadPrincipal
+      - id
+      - kcal
+      - resumenAlimentos
+      - tieneFoto
+    ConsentimientoAceptado:
+      type: object
+      properties:
+        tipo:
+          $ref: '#/components/schemas/TipoConsentimientoEnum'
+        version:
+          type: string
+          maxLength: 20
+        aceptadoAt:
+          type: string
+          format: date-time
+      required:
+      - aceptadoAt
+      - tipo
+      - version
+    ConsentimientoEntrada:
+      type: object
+      properties:
+        tipo:
+          $ref: '#/components/schemas/TipoConsentimientoEnum'
+        version:
+          type: string
+          maxLength: 20
+      required:
+      - tipo
+      - version
+    ConsentimientoEntradaRequest:
+      type: object
+      properties:
+        tipo:
+          $ref: '#/components/schemas/TipoConsentimientoEnum'
+        version:
+          type: string
+          minLength: 1
+          maxLength: 20
+      required:
+      - tipo
+      - version
+    ConsentimientosEntradaRequest:
+      type: object
+      properties:
+        consentimientos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsentimientoEntradaRequest'
+      required:
+      - consentimientos
+    Correccion:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        itemId:
+          type: string
+          format: uuid
+          nullable: true
+        tipo:
+          $ref: '#/components/schemas/TipoCorreccionEnum'
+        valorAnterior:
+          nullable: true
+        valorNuevo:
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - createdAt
+      - id
+      - tipo
+    EstadoComidaEnum:
+      enum:
+      - borrador
+      - confirmada
+      type: string
+      description: |-
+        * `borrador` - Borrador
+        * `confirmada` - Confirmada
+    EstadoConsentimientos:
+      type: object
+      description: Solo para documentar GET/POST /consentimientos en OpenAPI.
+      properties:
+        vigentes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsentimientoEntrada'
+        aceptados:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsentimientoAceptado'
+        pendientes:
+          type: array
+          items:
+            type: string
+      required:
+      - aceptados
+      - pendientes
+      - vigentes
+    EstimacionEntradaRequest:
+      type: object
+      properties:
+        foto:
+          type: string
+          format: binary
+        consumidaAt:
+          type: string
+          format: date-time
+      required:
+      - foto
+    FuenteKcalEnum:
+      enum:
+      - catalogo
+      - estimado_ia
+      - usuario
+      type: string
+      description: |-
+        * `catalogo` - Catálogo
+        * `estimado_ia` - Estimado por IA
+        * `usuario` - Usuario
+    IntensidadEnum:
+      enum:
+      - ligera
+      - moderada
+      - vigorosa
+      type: string
+      description: |-
+        * `ligera` - Ligera
+        * `moderada` - Moderada
+        * `vigorosa` - Vigorosa
+    ItemEntradaRequest:
+      type: object
+      properties:
+        alimentoId:
+          type: integer
+          minimum: 1
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kcal100g:
+          type: number
+          format: double
+          maximum: 900
+          minimum: 0
+        porcionG:
+          type: number
+          format: double
+          maximum: 2000
+          minimum: 1
+      required:
+      - porcionG
+    ListaActividades:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Actividad'
+      required:
+      - data
+    ListaAlimentos:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alimento'
+      required:
+      - data
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - password
+    NivelActividadEnum:
+      enum:
+      - sedentario
+      - ligero
+      - moderado
+      - alto
+      type: string
+      description: |-
+        * `sedentario` - Sedentario
+        * `ligero` - Ligero
+        * `moderado` - Moderado
+        * `alto` - Alto
+    OrigenComidaEnum:
+      enum:
+      - foto
+      - manual
+      type: string
+      description: |-
+        * `foto` - Foto
+        * `manual` - Manual
+    OrigenItemEnum:
+      enum:
+      - ia
+      - usuario
+      type: string
+      description: |-
+        * `ia` - IA
+        * `usuario` - Usuario
+    PatchedComidaPatchRequest:
+      type: object
+      properties:
+        estado:
+          $ref: '#/components/schemas/ComidaPatchEstadoEnum'
+        consumidaAt:
+          type: string
+          format: date-time
+    PatchedItemEdicionRequest:
+      type: object
+      properties:
+        alimentoId:
+          type: integer
+          minimum: 1
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kcal100g:
+          type: number
+          format: double
+          maximum: 900
+          minimum: 0
+        porcionG:
+          type: number
+          format: double
+          maximum: 2000
+          minimum: 1
+    PatchedUsuarioRequest:
+      type: object
+      properties:
+        guardarFotos:
+          type: boolean
+    Perfil:
+      type: object
+      properties:
+        edad:
+          type: integer
+          maximum: 100
+          minimum: 18
+        sexo:
+          $ref: '#/components/schemas/SexoEnum'
+        pesoKg:
+          type: number
+          format: double
+          maximum: 300
+          minimum: 30
+        estaturaCm:
+          type: number
+          format: double
+          maximum: 230
+          minimum: 120
+        nivelActividad:
+          $ref: '#/components/schemas/NivelActividadEnum'
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - edad
+      - estaturaCm
+      - nivelActividad
+      - pesoKg
+      - sexo
+      - updatedAt
+    PerfilRequest:
+      type: object
+      properties:
+        edad:
+          type: integer
+          maximum: 100
+          minimum: 18
+        sexo:
+          $ref: '#/components/schemas/SexoEnum'
+        pesoKg:
+          type: number
+          format: double
+          maximum: 300
+          minimum: 30
+        estaturaCm:
+          type: number
+          format: double
+          maximum: 230
+          minimum: 120
+        nivelActividad:
+          $ref: '#/components/schemas/NivelActividadEnum'
+      required:
+      - edad
+      - estaturaCm
+      - nivelActividad
+      - pesoKg
+      - sexo
+    Preferencias:
+      type: object
+      properties:
+        actividadIds:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 10
+      required:
+      - actividadIds
+    PreferenciasRequest:
+      type: object
+      properties:
+        actividadIds:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 10
+      required:
+      - actividadIds
+    RangoKcal:
+      type: object
+      properties:
+        total:
+          type: integer
+        min:
+          type: integer
+        max:
+          type: integer
+      required:
+      - max
+      - min
+      - total
+    Recomendacion:
+      type: object
+      properties:
+        kcalObjetivo:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        pesoKgUsado:
+          type: number
+          format: double
+        formulaVersion:
+          type: string
+          maxLength: 30
+        actividades:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActividadRecomendada'
+        mensaje:
+          type: string
+          readOnly: true
+      required:
+      - actividades
+      - formulaVersion
+      - kcalObjetivo
+      - mensaje
+      - pesoKgUsado
+    RegistroRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+        mayorEdad:
+          type: boolean
+        consentimientos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsentimientoEntradaRequest'
+      required:
+      - consentimientos
+      - email
+      - mayorEdad
+      - password
+    Renovacion:
+      type: object
+      description: Solo para documentar POST /auth/refresh en OpenAPI.
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+        expiresIn:
+          type: integer
+      required:
+      - accessToken
+      - expiresIn
+      - tokenType
+    Sesion:
+      type: object
+      description: Solo para documentar la respuesta en OpenAPI.
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+        expiresIn:
+          type: integer
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+      required:
+      - accessToken
+      - expiresIn
+      - tokenType
+      - usuario
+    SexoEnum:
+      enum:
+      - femenino
+      - masculino
+      - no_indica
+      type: string
+      description: |-
+        * `femenino` - Femenino
+        * `masculino` - Masculino
+        * `no_indica` - Prefiero no indicar
+    TipoConsentimientoEnum:
+      enum:
+      - privacidad
+      - avisos_salud
+      - procesamiento_terceros
+      type: string
+      description: |-
+        * `privacidad` - Aviso de privacidad
+        * `avisos_salud` - Avisos de salud
+        * `procesamiento_terceros` - Procesamiento por terceros
+    TipoCorreccionEnum:
+      enum:
+      - agregar
+      - editar
+      - eliminar
+      type: string
+      description: |-
+        * `agregar` - Agregar
+        * `editar` - Editar
+        * `eliminar` - Eliminar
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        guardarFotos:
+          type: boolean
+        perfilCompleto:
+          type: boolean
+          readOnly: true
+        consentimientosVigentes:
+          type: boolean
+          readOnly: true
+      required:
+      - consentimientosVigentes
+      - email
+      - id
+      - perfilCompleto
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+servers:
+- url: http://localhost:8000/api/v1
+  description: Desarrollo
+- url: https://api.panda.app/api/v1
+  description: Producción (provisional)
