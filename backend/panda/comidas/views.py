@@ -1,3 +1,4 @@
+from django.http import HttpResponseRedirect
 from djangorestframework_camel_case.parser import CamelCaseMultiPartParser
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
@@ -6,16 +7,21 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
+from panda.comun.errores import SolicitudInvalida, aplanar_errores
 from panda.comun.idempotencia import con_idempotencia
+from panda.comun.paginacion import PaginacionCursor
 from panda.identidad.permisos import TienePerfilYConsentimientos
 
 from . import services
 from .models import Correccion
 from .serializers import (
     ComidaManualSerializer,
+    ComidaPatchSerializer,
+    ComidaResumenSerializer,
     ComidaSerializer,
     CorreccionSerializer,
     EstimacionEntradaSerializer,
+    HistorialFiltroSerializer,
     ItemEdicionSerializer,
     ItemEntradaSerializer,
 )
@@ -58,6 +64,21 @@ class ComidasView(APIView):
         clases = PERMISOS_CON_PERFIL if self.request.method == "POST" else [IsAuthenticated]
         return [c() for c in clases]
 
+    @extend_schema(
+        parameters=[HistorialFiltroSerializer, OpenApiParameter("cursor", str)],
+        responses=ComidaResumenSerializer(many=True),
+        tags=["Comidas"],
+    )
+    def get(self, request):
+        filtros = HistorialFiltroSerializer(data=request.query_params)
+        if not filtros.is_valid():
+            raise SolicitudInvalida(details=aplanar_errores(filtros.errors))
+        paginador = PaginacionCursor()
+        pagina = paginador.paginate_queryset(
+            services.historial(request.user, **filtros.validated_data), request, view=self
+        )
+        return paginador.get_paginated_response(ComidaResumenSerializer(pagina, many=True).data)
+
     @extend_schema(request=ComidaManualSerializer, responses={201: ComidaSerializer}, tags=["Comidas"])
     def post(self, request):
         entrada = ComidaManualSerializer(data=request.data)
@@ -76,6 +97,21 @@ class ComidaDetalleView(APIView):
     @extend_schema(responses=ComidaSerializer, tags=["Comidas"])
     def get(self, request, comida_id):
         return respuesta_comida(services.obtener_comida(request.user, comida_id))
+
+    @extend_schema(request=ComidaPatchSerializer, responses=ComidaSerializer, tags=["Comidas"])
+    def patch(self, request, comida_id):
+        entrada = ComidaPatchSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        return respuesta_comida(services.actualizar_comida(request.user, comida_id, **entrada.validated_data))
+
+
+class ComidaFotoView(APIView):
+    @extend_schema(parameters=[OpenApiParameter("redirect", bool)], responses={302: None}, tags=["Comidas"])
+    def get(self, request, comida_id):
+        url = services.url_foto(request.user, comida_id)
+        if request.query_params.get("redirect") == "false":
+            return Response({"url": url, "expira_en": 600})
+        return HttpResponseRedirect(url)
 
 
 class ItemsView(APIView):
