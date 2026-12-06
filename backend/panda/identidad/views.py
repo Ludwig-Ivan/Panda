@@ -20,6 +20,7 @@ from . import services
 from .models import Consentimiento, Perfil, PreferenciaActividad
 from .serializers import (
     ConsentimientosEntradaSerializer,
+    EliminarCuentaSerializer,
     EstadoConsentimientosSerializer,
     LoginSerializer,
     PerfilSerializer,
@@ -113,6 +114,15 @@ class UsuarioMeView(APIView):
         entrada.is_valid(raise_exception=True)
         entrada.save()
         return Response(entrada.data)
+
+    @extend_schema(request=EliminarCuentaSerializer, responses={204: None}, tags=["Cuenta"])
+    def delete(self, request):
+        entrada = EliminarCuentaSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        services.eliminar_cuenta(request.user, entrada.validated_data["password"])
+        respuesta = Response(status=status.HTTP_204_NO_CONTENT)
+        borrar_cookie_refresh(respuesta)
+        return respuesta
 
 
 class ConsentimientosView(APIView):
