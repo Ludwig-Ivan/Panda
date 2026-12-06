@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
-from panda.comun.errores import SolicitudInvalida, aplanar_errores
+from panda.comun.errores import ConfirmacionRequerida, SolicitudInvalida, aplanar_errores
 from panda.comun.idempotencia import con_idempotencia
 from panda.comun.paginacion import PaginacionCursor
 from panda.identidad.permisos import TienePerfilYConsentimientos
@@ -92,6 +92,18 @@ class ComidasView(APIView):
 
         return con_idempotencia(request, ejecutar)
 
+    @extend_schema(
+        operation_id="comidas_historial_destroy",  # evita colisión con DELETE /comidas/{id}
+        parameters=[OpenApiParameter("X-Confirm", str, OpenApiParameter.HEADER, required=True)],
+        responses={204: None},
+        tags=["Comidas"],
+    )
+    def delete(self, request):
+        if request.headers.get("X-Confirm") != "eliminar-historial":
+            raise ConfirmacionRequerida()
+        services.eliminar_historial(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class ComidaDetalleView(APIView):
     @extend_schema(responses=ComidaSerializer, tags=["Comidas"])
@@ -104,6 +116,11 @@ class ComidaDetalleView(APIView):
         entrada.is_valid(raise_exception=True)
         return respuesta_comida(services.actualizar_comida(request.user, comida_id, **entrada.validated_data))
 
+    @extend_schema(responses={204: None}, tags=["Comidas"])
+    def delete(self, request, comida_id):
+        services.eliminar_comida(request.user, comida_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class ComidaFotoView(APIView):
     @extend_schema(parameters=[OpenApiParameter("redirect", bool)], responses={302: None}, tags=["Comidas"])
@@ -112,6 +129,11 @@ class ComidaFotoView(APIView):
         if request.query_params.get("redirect") == "false":
             return Response({"url": url, "expira_en": 600})
         return HttpResponseRedirect(url)
+
+    @extend_schema(responses={204: None}, tags=["Comidas"])
+    def delete(self, request, comida_id):
+        services.eliminar_foto(request.user, comida_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class ItemsView(APIView):
