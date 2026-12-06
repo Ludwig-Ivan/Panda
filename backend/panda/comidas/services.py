@@ -10,6 +10,7 @@ from django.db.models import Prefetch
 from django.utils import timezone
 
 from panda.catalogos.models import Alimento
+from panda.comun.almacenamiento import borrar_fotos_al_confirmar
 from panda.comun.errores import ErrorValidacion, LimiteDiarioAlcanzado, NoEncontrado, UltimoItem
 from panda.dominio import calorias as dc
 from panda.estimacion.imagenes import procesar_foto
@@ -266,6 +267,33 @@ def actualizar_comida(usuario, comida_id, estado=None, consumida_at=None) -> Com
             campos.append("estado")
         comida.save(update_fields=campos)
     return obtener_comida(usuario, comida_id)
+
+
+def eliminar_comida(usuario, comida_id) -> None:
+    with transaction.atomic():
+        comida = _bloquear(usuario, comida_id)
+        clave = comida.foto.name if comida.foto else None
+        comida.delete()
+        borrar_fotos_al_confirmar([clave])
+
+
+def eliminar_historial(usuario) -> None:
+    with transaction.atomic():
+        qs = Comida.objects.filter(usuario=usuario)
+        claves = list(qs.exclude(foto__isnull=True).exclude(foto="").values_list("foto", flat=True))
+        qs.delete()
+        borrar_fotos_al_confirmar(claves)
+
+
+def eliminar_foto(usuario, comida_id) -> None:
+    with transaction.atomic():
+        comida = _bloquear(usuario, comida_id)
+        if not comida.foto:
+            raise NoEncontrado("Esta comida no tiene foto.")
+        clave = comida.foto.name
+        comida.foto = None
+        comida.save(update_fields=["foto", "updated_at"])
+        borrar_fotos_al_confirmar([clave])
 
 
 def url_foto(usuario, comida_id) -> str:
