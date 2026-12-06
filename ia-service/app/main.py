@@ -11,7 +11,6 @@ Se arranca con: uvicorn app.main:create_app --factory
 """
 
 import logging
-import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -24,13 +23,14 @@ from .config import Settings, get_settings
 from .errores import registrar_manejadores
 from .estado import Estado
 from .limite import LimiteTamano
+from .observabilidad import MetricasServicio, MiddlewareObservabilidad, configurar_logs
+from .observabilidad import router as metricas_router
 from .texto.router import router as texto_router
 from .vision.rango import Metricas
 from .vision.router import router as vision_router
 
-logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s %(message)s")
+configurar_logs()
 log = logging.getLogger("ia")
-logging.getLogger("httpx").setLevel(logging.WARNING)  # httpx registra URLs completas en INFO
 
 
 def _fabrica_vision(settings: Settings):
@@ -97,9 +97,12 @@ def create_app(settings: Settings | None = None, cargar: bool = True) -> FastAPI
     )
     app.state.estado = Estado()
     app.dependency_overrides[get_settings] = lambda: settings
+    app.state.metricas = MetricasServicio()
     app.add_middleware(LimiteTamano, max_bytes=settings.max_bytes + settings.margen_multipart)
+    app.add_middleware(MiddlewareObservabilidad, metricas=app.state.metricas)  # la más externa: ve también los 413
     registrar_manejadores(app)
     app.include_router(salud.router)
+    app.include_router(metricas_router)
     app.include_router(vision_router)
     app.include_router(actividad_router)
     app.include_router(texto_router)

@@ -44,6 +44,13 @@ jobs:
       - name: Pruebas
         run: pytest -q -m "not regresion"
 
+      - name: Alertas de Prometheus (T-228)
+        run: |
+          curl -fsSL https://github.com/prometheus/prometheus/releases/download/v3.5.0/prometheus-3.5.0.linux-amd64.tar.gz \
+            | tar xz --strip-components=1 prometheus-3.5.0.linux-amd64/promtool
+          ./promtool check rules deploy/prometheus/alertas.yml
+          ./promtool test rules deploy/prometheus/alertas_test.yml
+
   ia-imagen:
     runs-on: ubuntu-latest
     timeout-minutes: 20
