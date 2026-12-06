@@ -8,4 +8,5 @@ urlpatterns = [
     path("admin-dev/", admin.site.urls),
     path("api/v1/", include("panda.identidad.urls")),
     path("api/v1/", include("panda.catalogos.urls")),
+    path("api/v1/", include("panda.estimacion.urls")),
 ]

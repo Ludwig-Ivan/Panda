@@ -16,6 +16,7 @@ class EstadoComida(models.TextChoices):
 class OrigenComida(models.TextChoices):
     FOTO = "foto", "Foto"
     MANUAL = "manual", "Manual"
+    TEXTO = "texto", "Texto"  # HU-84/HU-86: descripción analizada por el servicio de IA
 
 
 class OrigenItem(models.TextChoices):
