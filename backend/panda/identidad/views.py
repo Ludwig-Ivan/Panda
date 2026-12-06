@@ -3,6 +3,8 @@ import contextlib
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
+from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -18,6 +20,7 @@ from . import services
 from .models import Consentimiento, Perfil, PreferenciaActividad
 from .serializers import (
     ConsentimientosEntradaSerializer,
+    EliminarCuentaSerializer,
     EstadoConsentimientosSerializer,
     LoginSerializer,
     PerfilSerializer,
@@ -112,6 +115,15 @@ class UsuarioMeView(APIView):
         entrada.save()
         return Response(entrada.data)
 
+    @extend_schema(request=EliminarCuentaSerializer, responses={204: None}, tags=["Cuenta"])
+    def delete(self, request):
+        entrada = EliminarCuentaSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        services.eliminar_cuenta(request.user, entrada.validated_data["password"])
+        respuesta = Response(status=status.HTTP_204_NO_CONTENT)
+        borrar_cookie_refresh(respuesta)
+        return respuesta
+
 
 class ConsentimientosView(APIView):
     def _estado(self, usuario):
@@ -161,3 +173,28 @@ class PreferenciasView(APIView):
         entrada.is_valid(raise_exception=True)
         ids = services.reemplazar_preferencias(request.user, entrada.validated_data["actividad_ids"])
         return Response({"actividad_ids": ids})
+
+
+class ExportacionView(APIView):
+    """RNF-CU-02: el usuario descarga todos sus datos en JSON."""
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT}, tags=["Cuenta"])
+    def get(self, request):
+        from panda.comidas.serializers import ComidaSerializer
+        from panda.comidas.services import consulta_detalle
+
+        usuario = request.user
+        perfil = Perfil.objects.filter(usuario=usuario).first()
+        datos = {
+            "exportado_at": timezone.now(),
+            "usuario": UsuarioSerializer(usuario).data,
+            "perfil": PerfilSerializer(perfil).data if perfil else None,
+            "consentimientos": list(
+                Consentimiento.objects.filter(usuario=usuario).values("tipo", "version", "aceptado_at")
+            ),
+            "preferencias_actividad": list(
+                PreferenciaActividad.objects.filter(usuario=usuario).values_list("actividad_id", flat=True)
+            ),
+            "comidas": ComidaSerializer(consulta_detalle().filter(usuario=usuario), many=True).data,
+        }
+        return Response(datos, headers={"Content-Disposition": 'attachment; filename="panda-mis-datos.json"'})

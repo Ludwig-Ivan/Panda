@@ -1,5 +1,6 @@
 """Entradas y salidas de los endpoints que usan el servicio de IA (HU-86, HU-63)."""
 
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from panda.comidas.models import Comida, ComidaItem
@@ -10,6 +11,7 @@ class TextoEntradaSerializer(serializers.Serializer):
     consumida_at = serializers.DateTimeField(required=False)
 
 
+@extend_schema_serializer(component_name="ComidaItemDesdeTexto")
 class ComidaItemSerializer(serializers.ModelSerializer):
     requiere_revision = serializers.BooleanField(read_only=True)
 
@@ -30,6 +32,7 @@ class ComidaItemSerializer(serializers.ModelSerializer):
         ]
 
 
+@extend_schema_serializer(component_name="ComidaDesdeTexto")
 class ComidaSerializer(serializers.ModelSerializer):
     items = ComidaItemSerializer(many=True, read_only=True)
 
