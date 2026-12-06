@@ -18,6 +18,7 @@ urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
     path("api/v1/", include("panda.identidad.urls")),
     path("api/v1/", include("panda.catalogos.urls")),
+    path("api/v1/", include("panda.estimacion.urls")),
     path("api/v1/", include("panda.comidas.urls")),
 ]
 
