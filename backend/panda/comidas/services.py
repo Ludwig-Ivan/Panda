@@ -9,14 +9,14 @@ from django.db.models import Prefetch
 from django.utils import timezone
 
 from panda.catalogos.models import Alimento
-from panda.comun.errores import ErrorValidacion, LimiteDiarioAlcanzado, NoEncontrado
+from panda.comun.errores import ErrorValidacion, LimiteDiarioAlcanzado, NoEncontrado, UltimoItem
 from panda.dominio import calorias as dc
 from panda.estimacion.imagenes import procesar_foto
 from panda.estimacion.services import EstimationService
 from panda.recomendacion.models import RecomendacionItem
 from panda.recomendacion.services import regenerar_recomendacion
 
-from .models import Comida, ComidaItem, FuenteKcal, OrigenComida, OrigenItem
+from .models import Comida, ComidaItem, Correccion, EstadoComida, FuenteKcal, OrigenComida, OrigenItem, TipoCorreccion
 
 log = structlog.get_logger(__name__)
 KCAL_MAXIMAS = 5000
@@ -37,6 +37,14 @@ def obtener_comida(usuario, comida_id) -> Comida:
     comida = consulta_detalle().filter(pk=comida_id, usuario=usuario).first()
     if comida is None:
         raise NoEncontrado()  # también si es de otro usuario: no se revela que existe
+    return comida
+
+
+def _bloquear(usuario, comida_id) -> Comida:
+    """select_for_update evita carreras entre dos correcciones simultáneas."""
+    comida = Comida.objects.select_for_update().filter(pk=comida_id, usuario=usuario).first()
+    if comida is None:
+        raise NoEncontrado()
     return comida
 
 
@@ -163,3 +171,70 @@ def crear_comida_manual(usuario, items: list[dict], consumida_at=None) -> Comida
         ComidaItem.objects.bulk_create([ComidaItem(comida=comida, **_datos_item_usuario(e)) for e in items])
         _recalcular(comida, perfil)
     return obtener_comida(usuario, comida.id)
+
+
+def agregar_item(usuario, comida_id, entrada: dict) -> Comida:
+    with transaction.atomic():
+        comida = _bloquear(usuario, comida_id)
+        if comida.items.count() >= settings.PANDA["ESTIMACION"]["MAX_ITEMS"]:
+            raise ErrorValidacion(
+                "Una comida puede tener hasta 20 alimentos.", details=[{"field": "items", "issue": "max_items"}]
+            )
+        item = ComidaItem.objects.create(comida=comida, **_datos_item_usuario(entrada))
+        Correccion.objects.create(
+            comida=comida, item_id=item.id, tipo=TipoCorreccion.AGREGAR, valor_nuevo=_instantanea(item)
+        )
+        _recalcular(comida, usuario.perfil)
+    return obtener_comida(usuario, comida_id)
+
+
+def editar_item(usuario, comida_id, item_id, cambios: dict) -> Comida:
+    with transaction.atomic():
+        comida = _bloquear(usuario, comida_id)
+        item = comida.items.filter(pk=item_id).first()
+        if item is None:
+            raise NoEncontrado()
+        antes = _instantanea(item)
+        if "alimento_id" in cambios or "nombre" in cambios:
+            datos = _datos_item_usuario({**cambios, "porcion_g": cambios.get("porcion_g", item.porcion_g)})
+        else:  # solo cambia la porción: se conserva el alimento y su fuente
+            porcion = Decimal(cambios["porcion_g"])
+            r = dc.calcular_item(
+                dc.EntradaItem(float(porcion), float(item.kcal_100g), None, dc.FuenteKcal(item.fuente_kcal), True)
+            )
+            datos = {
+                "porcion_g": porcion,
+                "kcal": r.kcal,
+                "kcal_min": r.kcal_min,
+                "kcal_max": r.kcal_max,
+                "confianza": None,
+                "origen": OrigenItem.USUARIO,
+            }
+        for campo, valor in datos.items():
+            setattr(item, campo, valor)
+        item.save()
+        Correccion.objects.create(
+            comida=comida,
+            item_id=item.id,
+            tipo=TipoCorreccion.EDITAR,
+            valor_anterior=antes,
+            valor_nuevo=_instantanea(item),
+        )
+        _recalcular(comida, usuario.perfil)
+    return obtener_comida(usuario, comida_id)
+
+
+def eliminar_item(usuario, comida_id, item_id) -> Comida:
+    with transaction.atomic():
+        comida = _bloquear(usuario, comida_id)
+        item = comida.items.filter(pk=item_id).first()
+        if item is None:
+            raise NoEncontrado()
+        if comida.estado == EstadoComida.CONFIRMADA and comida.items.count() == 1:
+            raise UltimoItem()  # RD-06
+        Correccion.objects.create(
+            comida=comida, item_id=item.id, tipo=TipoCorreccion.ELIMINAR, valor_anterior=_instantanea(item)
+        )
+        item.delete()
+        _recalcular(comida, usuario.perfil)
+    return obtener_comida(usuario, comida_id)
