@@ -38,6 +38,21 @@ class Settings(BaseSettings):
     # Actividad (T-220)
     compendios_dir: Path = RAIZ / "data"
 
+    # Modelo de lenguaje para texto (HU-84) y asistente (HU-63)
+    #   openai = servidor compatible (Ollama, vLLM) · transformers = Qwen dentro del proceso · falso = sin modelo
+    llm: Literal["openai", "transformers", "falso"] = "falso"
+    llm_modelo: str = "Qwen/Qwen3-4B-Instruct-2507"
+    llm_url: str = "http://localhost:11434/v1"
+    llm_api_key: str | None = None
+    llm_timeout_s: float = 60.0
+
+    # Fuentes nutrimentales (T-215, T-217)
+    bam_path: Path | None = RAIZ / "data" / "BAM.xlsx"
+    bam_columnas: dict[str, str] = Field(default_factory=dict)  # JSON, solo si la detección automática falla
+    usda_api_key: str | None = None  # sin clave no hay respaldo en USDA
+    usda_cache_path: Path = Path("/modelos/cache_usda.sqlite3")
+    usda_cache_dias: int = 30
+
     @field_validator("api_keys", mode="before")
     @classmethod
     def _separar_por_comas(cls, valor):
