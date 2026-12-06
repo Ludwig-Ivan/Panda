@@ -4,6 +4,7 @@ from decimal import Decimal
 import structlog
 from django.conf import settings
 from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Prefetch
 from django.utils import timezone
@@ -46,6 +47,15 @@ def _bloquear(usuario, comida_id) -> Comida:
     if comida is None:
         raise NoEncontrado()
     return comida
+
+
+def historial(usuario, estado=EstadoComida.CONFIRMADA, desde=None, hasta=None, **_):
+    qs = consulta_detalle().filter(usuario=usuario, estado=estado)
+    if desde:
+        qs = qs.filter(consumida_at__date__gte=desde)
+    if hasta:
+        qs = qs.filter(consumida_at__date__lte=hasta)
+    return qs
 
 
 # --- Utilidades internas ---------------------------------------------------
@@ -238,3 +248,28 @@ def eliminar_item(usuario, comida_id, item_id) -> Comida:
         item.delete()
         _recalcular(comida, usuario.perfil)
     return obtener_comida(usuario, comida_id)
+
+
+def actualizar_comida(usuario, comida_id, estado=None, consumida_at=None) -> Comida:
+    with transaction.atomic():
+        comida = _bloquear(usuario, comida_id)
+        campos = ["updated_at"]
+        if consumida_at is not None:
+            comida.consumida_at = consumida_at
+            campos.append("consumida_at")
+        if estado == EstadoComida.CONFIRMADA and comida.estado != EstadoComida.CONFIRMADA:
+            if not comida.items.exists():
+                raise ErrorValidacion(
+                    "Agrega al menos un alimento antes de guardar.", details=[{"field": "items", "issue": "empty"}]
+                )
+            comida.estado = EstadoComida.CONFIRMADA
+            campos.append("estado")
+        comida.save(update_fields=campos)
+    return obtener_comida(usuario, comida_id)
+
+
+def url_foto(usuario, comida_id) -> str:
+    comida = Comida.objects.filter(pk=comida_id, usuario=usuario).only("foto").first()
+    if comida is None or not comida.foto:
+        raise NoEncontrado("Esta comida no tiene foto.")
+    return default_storage.url(comida.foto.name)  # URL prefirmada de R2, 10 min

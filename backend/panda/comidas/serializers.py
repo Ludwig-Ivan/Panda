@@ -11,7 +11,7 @@ from panda.dominio.recomendacion import mensaje_para
 from panda.recomendacion.models import Recomendacion, RecomendacionItem
 from panda.recomendacion.services import parametros
 
-from .models import Comida, ComidaItem, Correccion
+from .models import Comida, ComidaItem, Correccion, EstadoComida
 
 
 def _recomendacion(comida) -> Recomendacion | None:
@@ -137,6 +137,41 @@ class ComidaSerializer(serializers.ModelSerializer):
         return settings.PANDA["AVISOS"]
 
 
+class ComidaResumenSerializer(serializers.ModelSerializer):
+    tiene_foto = serializers.SerializerMethodField()
+    kcal = serializers.SerializerMethodField()
+    resumen_alimentos = serializers.SerializerMethodField()
+    actividad_principal = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Comida
+        fields = [
+            "id",
+            "estado",
+            "origen",
+            "consumida_at",
+            "tiene_foto",
+            "kcal",
+            "resumen_alimentos",
+            "actividad_principal",
+        ]
+
+    def get_tiene_foto(self, obj) -> bool:
+        return bool(obj.foto)
+
+    @extend_schema_field(RangoKcalSerializer)
+    def get_kcal(self, obj):
+        return {"total": obj.kcal_total, "min": obj.kcal_min, "max": obj.kcal_max}
+
+    def get_resumen_alimentos(self, obj) -> list[str]:
+        return [i.nombre for i in obj.items.all()][:3]
+
+    def get_actividad_principal(self, obj) -> dict | None:
+        reco = _recomendacion(obj)
+        primera = next(iter(reco.items.all()), None) if reco else None
+        return {"nombre": primera.actividad.nombre, "duracion_min": primera.duracion_min} if primera else None
+
+
 class CorreccionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Correccion
@@ -196,3 +231,20 @@ class ComidaManualSerializer(serializers.Serializer):
         if len(items) > settings.PANDA["ESTIMACION"]["MAX_ITEMS"]:
             raise serializers.ValidationError("Una comida puede tener hasta 20 alimentos.", code="max_items")
         return items
+
+
+class ComidaPatchSerializer(serializers.Serializer):
+    estado = serializers.ChoiceField(choices=[EstadoComida.CONFIRMADA], required=False)
+    consumida_at = serializers.DateTimeField(required=False, validators=[validar_no_futura])
+
+    def validate(self, datos):
+        if not datos:
+            raise serializers.ValidationError("Envía estado o consumidaAt.", code="empty")
+        return datos
+
+
+class HistorialFiltroSerializer(serializers.Serializer):
+    limit = serializers.IntegerField(required=False, min_value=1, max_value=50)
+    desde = serializers.DateField(required=False)
+    hasta = serializers.DateField(required=False)
+    estado = serializers.ChoiceField(choices=EstadoComida.choices, default=EstadoComida.CONFIRMADA)
