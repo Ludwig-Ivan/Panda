@@ -1011,10 +1011,12 @@ components:
       enum:
       - foto
       - manual
+      - texto
       type: string
       description: |-
         * `foto` - Foto
         * `manual` - Manual
+        * `texto` - Texto
     OrigenItemEnum:
       enum:
       - ia
