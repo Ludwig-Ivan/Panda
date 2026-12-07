@@ -11,6 +11,7 @@ Se arranca con: uvicorn app.main:create_app --factory
 """
 
 import logging
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -33,6 +34,19 @@ configurar_logs()
 log = logging.getLogger("ia")
 
 
+# transformers falla («cannot import name ...») si dos hilos lo importan a la vez. El modelo de calorías, el filtro y el
+# LLM local se cargan en hilos distintos, así que se cargan de uno en uno.
+_CARGA_TRANSFORMERS = threading.Lock()
+
+
+def _en_serie(fabrica):
+    def _cargar():
+        with _CARGA_TRANSFORMERS:
+            return fabrica()
+
+    return _cargar
+
+
 def _fabrica_vision(settings: Settings):
     if settings.modelo == "falso":
         from .vision.estimador import EstimadorFalso
@@ -45,13 +59,13 @@ def _fabrica_vision(settings: Settings):
         ruta = asegurar_pesos(settings.modelo_dir, settings.modelo_archivo, settings.modelo_sha256, settings.modelo_url)
         return EstimadorSiglip.desde_checkpoint(ruta, settings.dispositivo, settings.modelo_sha256 or "")
 
-    return _cargar
+    return _en_serie(_cargar)
 
 
 def _fabrica_filtro(settings: Settings):
     from .vision.filtro import FiltroSiglip
 
-    return lambda: FiltroSiglip.cargar(settings.filtro_comida_modelo, settings.dispositivo)
+    return _en_serie(lambda: FiltroSiglip.cargar(settings.filtro_comida_modelo, settings.dispositivo))
 
 
 def _fabrica_llm(settings: Settings):
@@ -60,7 +74,7 @@ def _fabrica_llm(settings: Settings):
     if settings.llm == "openai":
         return lambda: LLMOpenAI(settings.llm_url, settings.llm_modelo, settings.llm_api_key, settings.llm_timeout_s)
     if settings.llm == "transformers":
-        return lambda: LLMTransformers(settings.llm_modelo, settings.dispositivo)
+        return _en_serie(lambda: LLMTransformers(settings.llm_modelo, settings.dispositivo))
     return LLMFalso
 
 
