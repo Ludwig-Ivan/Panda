@@ -13,10 +13,16 @@ from app.main import create_app
 
 CLAVE = "clave-de-prueba"
 
+# Las pruebas no leen el .env de quien las corre: con IA_FILTRO_COMIDA=siglip o un modelo real en el .env local
+# intentarían descargar pesos. Cada prueba define lo que necesita.
+Settings.model_config["env_file"] = None
+
 
 @pytest.fixture
 def settings(tmp_path) -> Settings:
-    return Settings(api_keys=[CLAVE, "clave-anterior"], modelo="falso", modelo_dir=tmp_path / "modelos")
+    return Settings(
+        api_keys=[CLAVE, "clave-anterior"], modelo="falso", modelo_dir=tmp_path / "modelos", filtro_comida="no"
+    )
 
 
 def esperar_listo(cliente: TestClient, segundos: float = 10) -> None:

@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 
 from ..config import Settings, get_settings
-from ..errores import ArchivoMuyGrande, ModeloNoListo
+from ..errores import ArchivoMuyGrande, ModeloNoListo, SinComida
 from ..seguridad import requiere_api_key
 from . import NUTRIENTES, UNIDADES
 from .esquemas import ModeloInfo, Nutriente, Nutrientes, RespuestaVision
@@ -21,7 +21,7 @@ RESPUESTAS = {
     401: {"description": "Falta X-API-Key o no es válida"},
     413: {"description": "La foto pesa más de 10 MB"},
     415: {"description": "No es JPEG, PNG ni WebP (se revisa el contenido, no la extensión)"},
-    422: {"description": "Resolución menor a 640×480 o campo `foto` ausente"},
+    422: {"description": "Resolución menor a 640×480, campo `foto` ausente o la foto no es comida (NO_FOOD_DETECTED)"},
     503: {"description": "El modelo todavía no está cargado"},
 }
 
@@ -32,7 +32,8 @@ async def estimar(
 ) -> RespuestaVision:
     estado = request.app.state.estado
     estimador, metricas = estado.obtener("vision"), estado.obtener("metricas")
-    if estimador is None or metricas is None:
+    filtro = estado.obtener("filtro")
+    if estimador is None or metricas is None or (settings.filtro_comida != "no" and filtro is None):
         raise ModeloNoListo()
 
     datos = await foto.read(settings.max_bytes + 1)  # nunca se lee más de 10 MB + 1 byte
@@ -42,6 +43,10 @@ async def estimar(
     del datos  # la foto original no se conserva
 
     inicio = time.monotonic()
+    if filtro is not None:
+        prob = await asyncio.to_thread(filtro.probabilidad_comida, imagen)
+        if prob < settings.filtro_comida_umbral:
+            raise SinComida(details=[{"field": "foto", "issue": "no_food", "probabilidad_comida": round(prob, 3)}])
     pred = await asyncio.to_thread(estimador.predecir, imagen)  # la inferencia no bloquea el event loop
     latencia = round((time.monotonic() - inicio) * 1000)
 

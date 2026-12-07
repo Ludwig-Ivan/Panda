@@ -39,6 +39,11 @@ class ImagenMuyPequena(ErrorIA):
     message = "La foto es muy pequeña. Usa una imagen de al menos 640×480 píxeles."
 
 
+class SinComida(ErrorIA):
+    status_code, code = 422, "NO_FOOD_DETECTED"  # mismo código que el backend (panda.comun.errores.SinComidaDetectada)
+    message = "No pudimos reconocer comida en la foto. Intenta con otra imagen más cercana y bien iluminada."
+
+
 class ParametrosInvalidos(ErrorIA):
     status_code, code, message = 422, "VALIDATION_ERROR", "Revisa los datos enviados."
 

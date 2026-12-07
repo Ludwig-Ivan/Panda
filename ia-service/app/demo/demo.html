@@ -164,26 +164,83 @@ $("archivo").addEventListener("change", () => { if ($("archivo").files[0]) estim
 async function estimar(archivo) {
   $("errorFoto").textContent = "";
   $("vista").src = URL.createObjectURL(archivo); $("vista").hidden = false;
-  $("soltarTexto").innerHTML = `<b>${archivo.name}</b><br><span class="chico">Estimando… (haz clic para cambiar la foto)</span>`;
+  {
+    const soltarTexto = $("soltarTexto");
+    soltarTexto.textContent = "";
+    const b = document.createElement("b");
+    b.textContent = archivo.name;
+    const br = document.createElement("br");
+    const span = document.createElement("span");
+    span.className = "chico";
+    span.textContent = "Estimando… (haz clic para cambiar la foto)";
+    soltarTexto.append(b, br, span);
+  }
   const form = new FormData(); form.append("foto", archivo);
   try {
     const d = await api("/v1/vision/estimar", { method: "POST", body: form });
     const c = d.nutrientes.calorias;
     $("kcalFoto").textContent = "≈ " + Math.round(c.valor);
     $("rangoFoto").textContent = `Rango probable: ${Math.round(c.min)} – ${Math.round(c.max)} kcal (±${c.pct_mae}% error promedio del modelo)`;
-    $("tabla").innerHTML = Object.entries(d.nutrientes).map(([k, n]) =>
-      `<tr><td>${NOMBRES[k] || k}</td><td class="num"><b>${n.valor}</b> ${n.unidad}</td><td class="rango">${n.min} – ${n.max}</td></tr>`).join("");
+    {
+      const tabla = $("tabla");
+      tabla.textContent = "";
+      Object.entries(d.nutrientes).forEach(([k, n]) => {
+        const tr = document.createElement("tr");
+        const tdNombre = document.createElement("td");
+        tdNombre.textContent = NOMBRES[k] || k;
+        const tdValor = document.createElement("td");
+        tdValor.className = "num";
+        const b = document.createElement("b");
+        b.textContent = String(n.valor);
+        tdValor.appendChild(b);
+        tdValor.appendChild(document.createTextNode(" " + n.unidad));
+        const tdRango = document.createElement("td");
+        tdRango.className = "rango";
+        tdRango.textContent = `${n.min} – ${n.max}`;
+        tr.append(tdNombre, tdValor, tdRango);
+        tabla.appendChild(tr);
+      });
+    }
     $("metaModelo").textContent = `Modelo ${d.modelo.nombre} · versión ${d.modelo.version} · ${d.latencia_ms} ms` +
       (d.modelo.nombre === "falso" ? " · modo de prueba (IA_MODELO=falso): siempre da 450 kcal" : "");
-    $("avisosFoto").innerHTML = d.avisos.map(a => `<div class="aviso">ⓘ ${a}</div>`).join("");
+    {
+      const avisosFoto = $("avisosFoto");
+      avisosFoto.textContent = "";
+      d.avisos.forEach((a) => {
+        const div = document.createElement("div");
+        div.className = "aviso";
+        div.textContent = `ⓘ ${a}`;
+        avisosFoto.appendChild(div);
+      });
+    }
     $("nutrientes").hidden = false;
-    $("soltarTexto").innerHTML = `<b>${archivo.name}</b><br><span class="chico">Haz clic o arrastra otra foto para cambiarla</span>`;
+    {
+      const soltarTexto = $("soltarTexto");
+      soltarTexto.textContent = "";
+      const b = document.createElement("b");
+      b.textContent = archivo.name;
+      const br = document.createElement("br");
+      const span = document.createElement("span");
+      span.className = "chico";
+      span.textContent = "Haz clic o arrastra otra foto para cambiarla";
+      soltarTexto.append(b, br, span);
+    }
     $("kcal").value = Math.round(c.valor);
     calcular();
   } catch (e) {
     $("nutrientes").hidden = true;
     $("errorFoto").textContent = "✗ " + e.message;
-    $("soltarTexto").innerHTML = `<b>${archivo.name}</b><br><span class="chico">Haz clic o arrastra otra foto</span>`;
+    {
+      const soltarTexto = $("soltarTexto");
+      soltarTexto.textContent = "";
+      const b = document.createElement("b");
+      b.textContent = archivo.name;
+      const br = document.createElement("br");
+      const span = document.createElement("span");
+      span.className = "chico";
+      span.textContent = "Haz clic o arrastra otra foto";
+      soltarTexto.append(b, br, span);
+    }
   }
 }
 
