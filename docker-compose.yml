@@ -190,6 +190,16 @@ services:
       - web-node-modules:/app/node_modules
     depends_on:
       - api
+    # --- Pruebas (perfil test) -----------------------------------------------------------------------------------------
+  ia-pruebas:
+    profiles: [ test ]
+    build:
+      context: ./ia-service
+      target: pruebas
+      args: { VARIANTE: cpu }
+    environment: { IA_MODELO: falso, IA_LLM: falso, IA_FILTRO_COMIDA: "no", HF_HUB_OFFLINE: "1" }
+    volumes: [ ./ia-service:/app ]
+    command: sh -c "ruff check --no-cache . --fix && ruff format --check --no-cache . && pytest -q -p no:cacheprovider -m 'not regresion'"
 
 # --------------------------------------------------
 # Volúmenes persistentes
