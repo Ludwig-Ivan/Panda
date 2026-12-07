@@ -24,4 +24,6 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.prod \
 USER panda
 ENV PORT=8000
 EXPOSE 8000
-CMD ["sh", "-c", "gunicorn config.wsgi:application --bind 0.0.0.0:${PORT} --workers 3 --worker-class gthread --threads 4 --timeout 30 --access-logfile -"]
+
+#CMD ["sh", "-c", "gunicorn config.wsgi:application --bind 0.0.0.0:${PORT} --workers 3 --worker-class gthread --threads 4 --timeout 30 --access-logfile -"]
+CMD ["./scripts/arranque.sh"]
