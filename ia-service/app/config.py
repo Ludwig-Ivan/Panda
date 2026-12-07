@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     metricas_path: Path = RAIZ / "modelo" / "test_metrics.json"
     dispositivo: Literal["auto", "cpu", "cuda"] = "auto"
 
+    # Filtro «¿es comida?» antes de estimar (app/vision/filtro.py). "no" = apagado
+    filtro_comida: Literal["siglip", "no"] = "no"
+    filtro_comida_modelo: str = "google/siglip2-base-patch16-224"
+    filtro_comida_umbral: float = Field(default=0.5, ge=0.0, le=1.0)
+
     # Validación de la imagen (T-212); mismos mínimos que el backend
     min_lado_mayor: int = 640
     min_lado_menor: int = 480
