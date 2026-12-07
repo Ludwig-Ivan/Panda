@@ -2,3 +2,8 @@
 .modelos/
 data/BAM.xlsx
 deploy/.env.*
+
+# Datos sin versionar montados en /datos por el compose de la raíz
+datos-privados/*
+!datos-privados/.gitkeep
+!datos-privados/README.md
