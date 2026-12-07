@@ -27,6 +27,12 @@
                   background:#fff; color:var(--texto); }
   input[type=checkbox] { width:auto; }
   .fila { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .separador { display:flex; align-items:center; gap:10px; margin:18px 0 10px; color:var(--suave); font-size:13px; }
+  .separador::before, .separador::after { content:""; flex:1; border-top:1px solid var(--borde); }
+  textarea { width:100%; box-sizing:border-box; padding:9px 10px; border:1px solid var(--borde); border-radius:8px; font:inherit; resize:vertical; }
+  #botonTexto { margin-top:8px; width:100%; padding:9px; border:0; border-radius:8px; background:var(--verde); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  .fuente { color:var(--suave); font-size:12px; }
+  #botonTexto:disabled { opacity:.6; cursor:wait; }
   .soltar { border:2px dashed var(--borde); border-radius:10px; padding:16px; text-align:center; cursor:pointer;
             color:var(--suave); font-size:14px; transition:.15s; }
   .soltar.encima, .soltar:hover { border-color:var(--verde); background:var(--verde-claro); }
@@ -66,7 +72,7 @@
 
 <main>
   <section>
-    <h2><b>1</b> Foto del platillo</h2>
+    <h2><b>1</b> Tu platillo: foto o texto</h2>
     <div class="soltar" id="soltar">
       <img id="vista" alt="" hidden>
       <div id="soltarTexto">Arrastra aquí la foto o haz clic para elegirla<br><span class="chico">JPG, PNG o WebP · mínimo 640×480 · máx. 10 MB · tomada desde arriba</span></div>
@@ -80,11 +86,22 @@
       <div class="meta" id="metaModelo"></div>
       <div id="avisosFoto"></div>
     </div>
+
+    <div class="separador">o descríbelo con texto</div>
+    <textarea id="texto" rows="3" maxlength="500" placeholder="Ej.: dos tacos de pastor y un vaso de horchata"></textarea>
+    <button id="botonTexto" type="button">Calcular calorías</button>
+    <div id="errorTexto" class="error"></div>
+    <div id="resultadoTexto" hidden>
+      <div class="total" style="margin-top:14px"><span id="kcalTexto"></span> <small>kcal</small></div>
+      <table id="tablaTexto"></table>
+      <div class="meta" id="metaTexto"></div>
+      <div id="avisosTexto"></div>
+    </div>
   </section>
 
   <section>
     <h2><b>2</b> Tus datos</h2>
-    <label for="kcal">Calorías del platillo (salen de la foto; también puedes escribirlas)</label>
+    <label for="kcal">Calorías del platillo (salen de la foto o del texto; también puedes escribirlas)</label>
     <input id="kcal" type="number" min="1" max="5000" step="1" value="500">
     <div class="fila">
       <div><label for="peso">Peso (kg)</label><input id="peso" type="number" min="30" max="300" step="0.1" value="70"></div>
@@ -186,6 +203,39 @@ async function estimar(archivo) {
     $("soltarTexto").innerHTML = `<b>${archivo.name}</b><br><span class="chico">Haz clic o arrastra otra foto</span>`;
   }
 }
+
+// ---------- 1b. texto
+const escapar = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+async function estimarTexto() {
+  const texto = $("texto").value.trim();
+  $("errorTexto").textContent = "";
+  if (texto.length < 3) { $("errorTexto").textContent = "✗ Describe lo que comiste con al menos 3 caracteres."; return; }
+  $("botonTexto").disabled = true; $("botonTexto").textContent = "Calculando… (puede tardar hasta un minuto)";
+  try {
+    const d = await api("/v1/texto/estimar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto }) });
+    const t = d.totales;
+    $("kcalTexto").textContent = "≈ " + Math.round(t.calorias);
+    $("tablaTexto").innerHTML =
+      "<tr><td><b>Alimento</b></td><td class=\"num\"><b>Porción</b></td><td class=\"num\"><b>kcal</b></td></tr>" +
+      d.alimentos.map(a => `<tr><td>${escapar(a.ingrediente)}<br><span class="fuente">${escapar(a.coincidencia)} · ${escapar(a.fuente)}</span></td>` +
+        `<td class="num">${Math.round(a.gramos)} g${a.porcion === "estimada" ? "*" : ""}</td><td class="num"><b>${Math.round(a.kcal)}</b></td></tr>`).join("") +
+      `<tr><td>Masa ${Math.round(t.masa)} g · grasa ${t.grasa} g · carbohidratos ${t.carbohidrato} g · proteína ${t.proteina} g</td><td></td><td></td></tr>`;
+    $("metaTexto").textContent = `Modelo de lenguaje ${d.modelo} · ${d.latencia_ms} ms` +
+      (d.alimentos.some(a => a.porcion === "estimada") ? " · * porción estimada por el modelo" : "");
+    $("avisosTexto").innerHTML = d.avisos.map(a => `<div class="aviso">ⓘ ${escapar(a)}</div>`).join("");
+    $("resultadoTexto").hidden = false;
+    $("kcal").value = Math.round(t.calorias);
+    calcular();
+  } catch (e) {
+    $("resultadoTexto").hidden = true;
+    $("errorTexto").textContent = "✗ " + e.message;
+  } finally {
+    $("botonTexto").disabled = false; $("botonTexto").textContent = "Calcular calorías";
+  }
+}
+$("botonTexto").addEventListener("click", estimarTexto);
+$("texto").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); estimarTexto(); } });
 
 // ---------- 3. catálogo y cálculo
 async function cargarCatalogo() {
