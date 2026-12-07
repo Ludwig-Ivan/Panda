@@ -47,7 +47,9 @@ class ErrorReenviado(ErrorPanda):
 
 
 class _Transitorio(Exception):
-    pass
+    def __init__(self, motivo: str, por_timeout: bool = False):
+        super().__init__(motivo)
+        self.por_timeout = por_timeout
 
 
 _cliente: httpx.Client | None = None
@@ -71,9 +73,14 @@ class ClienteIA:
             raise ImproperlyConfigured("El servicio de IA necesita IA_SERVICE_URL y VISION_API_KEY")
         self.cliente = cliente or cliente_compartido()
 
-    # --- API pública -------------------------------------------------------------------------------------------
+    # --- API pública
     def estimar_texto(self, texto: str) -> dict[str, Any]:
-        return self._llamar("POST", "/v1/texto/estimar", TIMEOUT_TEXTO_S, json={"texto": texto})
+        # Sin reintento por timeout (T-264): repetir una extracción de ~30 s ocupa el hilo de
+        # gunicorn 60 s y duplica
+        # la carga del LLM. Errores de conexión, 429 y 5xx sí se reintentan una vez.
+        return self._llamar(
+            "POST", "/v1/texto/estimar", TIMEOUT_TEXTO_S, reintentar_timeout=False, json={"texto": texto}
+        )
 
     def catalogo_actividad(self, edad: int, categoria: str | None = None) -> dict[str, Any]:
         params: dict[str, Any] = {"edad": edad}
@@ -88,12 +95,16 @@ class ClienteIA:
         return self._llamar("POST", "/v1/asistente/responder", TIMEOUT_ASISTENTE_S, json=datos)
 
     # --- Interno -----------------------------------------------------------------------------------------------
-    def _llamar(self, metodo: str, ruta: str, timeout_s: float, **kwargs: Any) -> dict[str, Any]:
+    def _llamar(
+        self, metodo: str, ruta: str, timeout_s: float, reintentar_timeout: bool = True, **kwargs: Any
+    ) -> dict[str, Any]:
         for intento in range(2):
             try:
                 return self._una_vez(metodo, ruta, timeout_s, **kwargs)
             except _Transitorio as exc:
                 log.warning("servicio_ia_transitorio", ruta=ruta, intento=intento + 1, motivo=str(exc))
+                if exc.por_timeout and not reintentar_timeout:
+                    break
         raise ServicioIANoDisponible()
 
     def _una_vez(self, metodo: str, ruta: str, timeout_s: float, **kwargs: Any) -> dict[str, Any]:
@@ -102,7 +113,7 @@ class ClienteIA:
                 metodo, f"{self.url}{ruta}", headers={"X-API-Key": self.api_key}, timeout=timeout_s, **kwargs
             )
         except httpx.TransportError as exc:
-            raise _Transitorio(type(exc).__name__) from exc
+            raise _Transitorio(type(exc).__name__, por_timeout=isinstance(exc, httpx.TimeoutException)) from exc
         if r.status_code == 429 or r.status_code >= 500:
             raise _Transitorio(f"HTTP {r.status_code}")
         try:
