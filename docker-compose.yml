@@ -190,7 +190,8 @@ services:
       - web-node-modules:/app/node_modules
     depends_on:
       - api
-    # --- Pruebas (perfil test) -----------------------------------------------------------------------------------------
+    
+  # --- Pruebas (perfil test) -----------------------------------------------------------------------------------------
   ia-pruebas:
     profiles: [ test ]
     build:
@@ -199,7 +200,23 @@ services:
       args: { VARIANTE: cpu }
     environment: { IA_MODELO: falso, IA_LLM: falso, IA_FILTRO_COMIDA: "no", HF_HUB_OFFLINE: "1" }
     volumes: [ ./ia-service:/app ]
-    command: sh -c "ruff check --no-cache . --fix && ruff format --check --no-cache . && pytest -q -p no:cacheprovider -m 'not regresion'"
+    command: sh -c "ruff check --no-cache . && ruff format --check --no-cache . && pytest -q -p no:cacheprovider -m 'not regresion'"
+
+  integracion:
+    profiles: [ test ]
+    build:
+      context: ./backend
+      args: { REQUIREMENTS: dev }
+    image: panda-api:dev
+    environment:
+      <<: *backend-env
+      IA_INTEGRACION_URL: http://ia:8000
+      IA_INTEGRACION_API_KEY: ${PANDA_IA_API_KEY}
+    volumes: [ ./backend:/app ]
+    command: pytest -q -m integracion -p no:cacheprovider
+    depends_on:
+      db: { condition: service_healthy }
+      ia: { condition: service_healthy }
 
 # --------------------------------------------------
 # Volúmenes persistentes
