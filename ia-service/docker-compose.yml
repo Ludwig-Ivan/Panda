@@ -1,0 +1,51 @@
+# ia-service/docker-compose.yml  (T-205)
+#   CPU:  docker compose --profile cpu up ia
+#   GPU:  docker compose --profile gpu up ia-gpu      (necesita NVIDIA Container Toolkit)
+# Las dos variantes responden en el host como `ia` dentro de la red, para que el backend no cambie su URL.
+services:
+  ia:
+    profiles: [cpu]
+    build:
+      context: .
+      args: { VARIANTE: cpu }
+    image: panda-ia:cpu
+    env_file: .env
+    environment:
+      IA_DISPOSITIVO: cpu
+    ports: ["8100:8000"]
+    volumes: [modelos:/modelos]
+
+  ia-gpu:
+    profiles: [gpu]
+    build:
+      context: .
+      args: { VARIANTE: gpu }
+    image: panda-ia:gpu
+    env_file: .env
+    environment:
+      IA_DISPOSITIVO: cuda
+    ports: ["8100:8000"]
+    volumes: [modelos:/modelos]
+    networks:
+      default:
+        aliases: [ia]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  # Modelo de lenguaje para texto y asistente (HU-84, HU-63). Con este perfil usa en .env:
+  #   IA_LLM=openai · IA_LLM_URL=http://ollama:11434/v1 · IA_LLM_MODELO=qwen3:4b-instruct-2507-q4_K_M
+  # La primera vez descarga el modelo:  docker compose --profile llm exec ollama ollama pull qwen3:4b-instruct-2507-q4_K_M
+  ollama:
+    profiles: [llm]
+    image: ollama/ollama:latest   # fija aquí la versión con la que lo pruebes
+    volumes: [ollama:/root/.ollama]
+    # Sin puertos publicados: solo lo alcanza el servicio de IA dentro de la red de compose
+
+volumes:
+  modelos: {}   # best.pt se descarga una vez y se reutiliza en cada arranque (se verifica el SHA-256)
+  ollama: {}    # pesos de Qwen descargados por Ollama

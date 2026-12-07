@@ -1,0 +1,40 @@
+# Alertas del servicio de IA (T-228, criterio de HU-87).
+# Se cargan en Prometheus con `rule_files` (ver prometheus.yml). Las notificaciones las envía Alertmanager.
+groups:
+  - name: panda-ia
+    rules:
+      - alert: IANoListo
+        # /ready falla: algún modelo no cargó o el servicio no responde
+        expr: (ia_listo == 0) or (up{job="panda-ia"} == 0)
+        for: 2m
+        labels:
+          severidad: critica
+        annotations:
+          resumen: "El servicio de IA no está listo"
+          descripcion: "/ready falla desde hace 2 minutos. Revisa los logs (componente=vision|llm) y el SHA-256 de best.pt."
+
+      - alert: IAErrores5xx
+        # Más del 5 % de respuestas 5xx en 5 minutos (sin contar /ready, que responde 503 mientras carga)
+        expr: |
+          (
+            sum(rate(ia_peticiones_total{status=~"5..", ruta!="/ready"}[5m]))
+            /
+            sum(rate(ia_peticiones_total{ruta!="/ready"}[5m]))
+          ) > 0.05
+        for: 5m
+        labels:
+          severidad: critica
+        annotations:
+          resumen: "Más del 5 % de errores 5xx en el servicio de IA"
+          descripcion: "{{ $value | humanizePercentage }} de las respuestas son 5xx en los últimos 5 minutos."
+
+      - alert: IAVisionLenta
+        # p95 de visión por encima de 10 s: el backend corta a los 10 s (timeout del adaptador)
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(ia_latencia_segundos_bucket{ruta="/v1/vision/estimar"}[10m]))) > 10
+        for: 10m
+        labels:
+          severidad: aviso
+        annotations:
+          resumen: "La p95 de /v1/vision/estimar supera 10 s"
+          descripcion: "p95 = {{ $value | humanizeDuration }}. Con 2 vCPU y 10 usuarios se midió 3.0 s (reports/carga_vision.json)."
