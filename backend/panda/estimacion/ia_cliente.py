@@ -74,13 +74,14 @@ class ClienteIA:
         self.cliente = cliente or cliente_compartido()
 
     # --- API pública
-    def estimar_texto(self, texto: str)->dict[str, Any]:
-             # Sin reintento por timeout (T-264): repetir una extracción de ~30 s ocupa el hilo de
-             # gunicorn 60 s y duplica
+    def estimar_texto(self, texto: str) -> dict[str, Any]:
+        # Sin reintento por timeout (T-264): repetir una extracción de ~30 s ocupa el hilo de
+        # gunicorn 60 s y duplica
         # la carga del LLM. Errores de conexión, 429 y 5xx sí se reintentan una vez.
         return self._llamar(
             "POST", "/v1/texto/estimar", TIMEOUT_TEXTO_S, reintentar_timeout=False, json={"texto": texto}
         )
+
     def catalogo_actividad(self, edad: int, categoria: str | None = None) -> dict[str, Any]:
         params: dict[str, Any] = {"edad": edad}
         if categoria:
