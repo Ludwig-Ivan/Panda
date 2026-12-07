@@ -147,3 +147,10 @@ def test_otros_422_siguen_siendo_permanentes():
     cuerpo = {"error": {"code": "IMAGE_TOO_SMALL", "message": "Pequeña.", "details": []}}
     with pytest.raises(ErrorVisionPermanente):
         _proveedor(lambda req: httpx.Response(422, json=cuerpo)).identificar(b"x", 5)
+
+
+def test_el_servicio_de_estimacion_acepta_el_alias(settings):
+    from panda.estimacion.services import obtener_proveedor
+
+    settings.PANDA = {**settings.PANDA, "VISION": {**settings.PANDA["VISION"], "PROVIDER": "fake"}}
+    assert isinstance(obtener_proveedor().interno, FakeVisionProvider)

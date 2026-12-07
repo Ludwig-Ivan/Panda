@@ -42,3 +42,9 @@ def test_rechaza_archivos_de_mas_de_10_mb(settings):
     settings.PANDA = {**settings.PANDA, "ESTIMACION": {**settings.PANDA["ESTIMACION"], "MAX_FOTO_BYTES": 10}}
     with pytest.raises(ArchivoMuyGrande):
         procesar_foto(_jpeg(con_exif=False))
+
+
+def test_panoramica_no_queda_por_debajo_de_la_resolucion_minima():
+    # 4000×1000 pasa la validación; reducida a 1280 px quedaría en 1280×320 y el servicio de IA la rechazaría.
+    salida = Image.open(BytesIO(procesar_foto(_jpeg(4000, 1000, con_exif=False))))
+    assert min(salida.size) >= 480 and salida.size == (1920, 480)
