@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMealDraft } from '../../context/MealDraft.jsx'
-import { Camera, Image } from 'lucide-react'
+import { Camera } from 'lucide-react'
 
 const MAX_MB = 10
 
