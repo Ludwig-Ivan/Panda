@@ -1,0 +1,65 @@
+# Prueba de las alertas:  promtool test rules deploy/prometheus/alertas_test.yml
+rule_files:
+  - alertas.yml
+
+evaluation_interval: 1m
+
+tests:
+  # 10 % de 5xx sostenido → IAErrores5xx a los 5 minutos
+  - interval: 1m
+    input_series:
+      - series: 'ia_peticiones_total{ruta="/v1/vision/estimar",status="200",metodo="POST"}'
+        values: "0+90x20"
+      - series: 'ia_peticiones_total{ruta="/v1/vision/estimar",status="503",metodo="POST"}'
+        values: "0+10x20"
+      - series: 'ia_listo'
+        values: "1x20"
+      - series: 'up{job="panda-ia"}'
+        values: "1x20"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: IAErrores5xx
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: IAErrores5xx
+        exp_alerts:
+          - exp_labels: { severidad: critica }
+            exp_annotations:
+              resumen: "Más del 5 % de errores 5xx en el servicio de IA"
+              descripcion: "10% de las respuestas son 5xx en los últimos 5 minutos."
+      - eval_time: 12m
+        alertname: IANoListo
+        exp_alerts: []
+
+  # 2 % de 5xx y /ready en 503 mientras carga: no alerta por errores
+  - interval: 1m
+    input_series:
+      - series: 'ia_peticiones_total{ruta="/v1/vision/estimar",status="200",metodo="POST"}'
+        values: "0+98x20"
+      - series: 'ia_peticiones_total{ruta="/v1/vision/estimar",status="500",metodo="POST"}'
+        values: "0+2x20"
+      - series: 'ia_peticiones_total{ruta="/ready",status="503",metodo="GET"}'
+        values: "0+50x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: IAErrores5xx
+        exp_alerts: []
+
+  # /ready falla 3 minutos → IANoListo
+  - interval: 1m
+    input_series:
+      - series: 'ia_listo'
+        values: "1 1 0 0 0 0 0"
+      - series: 'up{job="panda-ia"}'
+        values: "1x6"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: IANoListo
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: IANoListo
+        exp_alerts:
+          - exp_labels: { severidad: critica }
+            exp_annotations:
+              resumen: "El servicio de IA no está listo"
+              descripcion: "/ready falla desde hace 2 minutos. Revisa los logs (componente=vision|llm) y el SHA-256 de best.pt."

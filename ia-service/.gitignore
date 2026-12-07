@@ -1,0 +1,4 @@
+.cache/
+.modelos/
+data/BAM.xlsx
+deploy/.env.*

@@ -1,0 +1,58 @@
+# Despliegue del servicio de IA en Staging y Producción (T-227, HU-87).
+#
+#   cd ia-service
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.staging up -d
+#
+# Reglas:
+# - El servicio de IA NO publica puertos: solo lo alcanzan el backend y Prometheus por la red interna `ia-privada`.
+#   El backend se une a esa red (ver la sección `networks` al final) y usa IA_SERVICE_URL=http://ia:8000.
+# - Los secretos (IA_API_KEYS, IA_USDA_API_KEY) salen del archivo --env-file del servidor, que nunca se sube al repo.
+# - best.pt se descarga del release `modelo-v1` y se verifica con IA_MODELO_SHA256 en cada arranque.
+services:
+  ia:
+    build:
+      context: ..
+      args: { VARIANTE: cpu }   # ADR-IA-01: CPU para el MVP (cambiar a gpu si el ADR cambia)
+    image: panda-ia:cpu
+    restart: unless-stopped
+    environment:
+      IA_API_KEYS: ${IA_API_KEYS:?falta IA_API_KEYS}
+      IA_MODELO: siglip
+      IA_MODELO_URL: ${IA_MODELO_URL:?falta IA_MODELO_URL}
+      IA_MODELO_SHA256: ${IA_MODELO_SHA256:?falta IA_MODELO_SHA256}
+      IA_DISPOSITIVO: cpu
+      IA_DEMO: "false"
+      IA_LLM: openai
+      IA_LLM_URL: http://ollama:11434/v1
+      IA_LLM_MODELO: ${IA_LLM_MODELO:-qwen3:4b-instruct-2507-q4_K_M}
+      IA_USDA_API_KEY: ${IA_USDA_API_KEY:-}
+      IA_USDA_CACHE_PATH: /modelos/cache_usda.sqlite3
+      LOG_FORMATO: json
+      LOG_LEVEL: INFO
+    volumes: [modelos:/modelos]
+    networks: [ia-privada]
+    deploy:
+      resources:
+        limits: { cpus: "4", memory: 4g }   # SigLIP2 base en CPU usa ~1.5 GB
+
+  ollama:
+    image: ollama/ollama:latest   # fija la versión que pruebes en Staging
+    restart: unless-stopped
+    volumes: [ollama:/root/.ollama]
+    networks: [ia-privada]
+
+  prometheus:
+    image: prom/prometheus:latest   # fija la versión que pruebes en Staging
+    restart: unless-stopped
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alertas.yml:/etc/prometheus/alertas.yml:ro
+    networks: [ia-privada]
+
+volumes:
+  modelos: {}
+  ollama: {}
+
+networks:
+  ia-privada:
+    name: panda-ia-privada   # el compose del backend la declara como `external: true` y se une a ella
