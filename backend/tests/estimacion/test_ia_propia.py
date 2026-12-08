@@ -132,3 +132,25 @@ def test_fabrica_usa_el_alias(settings):
     assert isinstance(p, ProveedorResiliente) and isinstance(p.interno, IAPropiaVisionProvider)
     settings.PANDA = {**settings.PANDA, "VISION": {**vision, "PROVIDER": "fake"}}
     assert isinstance(fabrica.proveedor_vision().interno, FakeVisionProvider)
+
+
+def test_no_food_detected_es_resultado_sin_comida_y_no_abre_el_circuito():
+    cuerpo = {"error": {"code": "NO_FOOD_DETECTED", "message": "No es comida.", "details": []}}
+    breaker = CircuitBreaker(1, 60, 30)  # se abriría con un solo fallo
+    resiliente = ProveedorResiliente(_proveedor(lambda req: httpx.Response(422, json=cuerpo)), breaker)
+    resultado = resiliente.identificar(b"x", 13)
+    assert resultado.es_comida is False and resultado.alimentos == []
+    assert not breaker.abierto
+
+
+def test_otros_422_siguen_siendo_permanentes():
+    cuerpo = {"error": {"code": "IMAGE_TOO_SMALL", "message": "Pequeña.", "details": []}}
+    with pytest.raises(ErrorVisionPermanente):
+        _proveedor(lambda req: httpx.Response(422, json=cuerpo)).identificar(b"x", 5)
+
+
+def test_el_servicio_de_estimacion_acepta_el_alias(settings):
+    from panda.estimacion.services import obtener_proveedor
+
+    settings.PANDA = {**settings.PANDA, "VISION": {**settings.PANDA["VISION"], "PROVIDER": "fake"}}
+    assert isinstance(obtener_proveedor().interno, FakeVisionProvider)

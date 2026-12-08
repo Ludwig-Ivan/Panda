@@ -98,7 +98,7 @@ def test_texto_crea_la_comida_en_borrador_con_sus_fuentes(cliente, usuario, serv
 
 
 def test_texto_reintenta_una_vez_lo_transitorio(cliente, servicio):
-    _responder(servicio, "/v1/texto/estimar", httpx.ReadTimeout("lento"), httpx.Response(200, json=RESPUESTA_TEXTO))
+    _responder(servicio, "/v1/texto/estimar", httpx.ConnectError("sin red"), httpx.Response(200, json=RESPUESTA_TEXTO))
     assert cliente.post("/api/v1/comidas/texto", {"texto": "150 g de arroz"}, format="json").status_code == 201
     assert len(servicio.vistas) == 2
 
@@ -217,3 +217,30 @@ def test_decimal_de_perfil_se_envia_como_numero(cliente, usuario, servicio):
     _responder(servicio, "/v1/actividad/calcular", httpx.Response(200, json={"minutos": 1}))
     cliente.post("/api/v1/actividad/calcular", {"kcal": 100, "codigo": "1"}, format="json")
     assert json.loads(servicio.vistas[0].content)["peso_kg"] == 70.55
+
+
+# --- Fase 4 · HU-91 ------------------------------------------------------------------------------------------------
+def test_texto_no_reintenta_un_timeout(cliente, servicio):
+    _responder(servicio, "/v1/texto/estimar", httpx.ReadTimeout("lento"), httpx.Response(200, json=RESPUESTA_TEXTO))
+    r = cliente.post("/api/v1/comidas/texto", {"texto": "150 g de arroz"}, format="json")
+    assert r.status_code == 503 and r.json()["error"]["code"] == "AI_UNAVAILABLE"
+    assert len(servicio.vistas) == 1  # el LLM ya consumió el presupuesto: no se repite
+
+
+def test_actividad_si_reintenta_un_timeout(cliente, servicio):
+    catalogo = {"compendio": "Adultos 2024", "factor_o2": 3.5, "actividades": []}
+    _responder(servicio, "/v1/actividad/catalogo", httpx.ReadTimeout("lento"), httpx.Response(200, json=catalogo))
+    assert cliente.get("/api/v1/actividad/catalogo").status_code == 200
+    assert len(servicio.vistas) == 2
+
+
+def test_texto_de_mas_de_5000_kcal_responde_422_sin_guardar(cliente, servicio):
+    enorme = {
+        **RESPUESTA_TEXTO,
+        "alimentos": [{**RESPUESTA_TEXTO["alimentos"][0], "gramos": 2000, "kcal": 2600.0} for _ in range(3)],
+    }
+    _responder(servicio, "/v1/texto/estimar", httpx.Response(200, json=enorme))
+    r = cliente.post("/api/v1/comidas/texto", {"texto": "6 kg de arroz"}, format="json")
+    assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert r.json()["error"]["details"][0]["field"] == "texto"
+    assert Comida.objects.count() == 0

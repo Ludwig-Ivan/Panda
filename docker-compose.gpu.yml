@@ -1,0 +1,25 @@
+# docker-compose.gpu.yml
+# Sobrescritura para GPU (NVIDIA Container Toolkit).
+#
+# Uso:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+
+services:
+  ia:
+    build:
+      args:
+        VARIANTE: gpu
+
+    image: panda-ia:gpu
+
+    environment:
+      IA_DISPOSITIVO: cuda
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities:
+                - gpu

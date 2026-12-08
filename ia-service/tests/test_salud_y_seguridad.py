@@ -113,3 +113,22 @@ def test_demo_apagado_responde_404():
     app = create_app(Settings(api_keys=["x"], modelo="falso", demo=False), cargar=False)
     with TestClient(app) as c:
         assert c.get("/demo").status_code == 404
+
+
+def test_ready_informa_las_fuentes_del_texto(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.config import Settings
+    from app.main import create_app
+
+    settings = Settings(
+        api_keys=["k"],
+        modelo="falso",
+        llm="falso",
+        bam_path=tmp_path / "no-existe.xlsx",
+        usda_api_key=None,
+        usda_cache_path=tmp_path / "u.sqlite3",
+    )
+    with TestClient(create_app(settings)) as c:
+        fuentes = c.get("/ready").json()["fuentes_texto"]
+    assert fuentes == {"bam_alimentos": 0, "usda": "desactivado"}
