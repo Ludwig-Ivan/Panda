@@ -59,6 +59,9 @@ class Actividad(models.Model):
     codigo_compendium = models.CharField(max_length=10)
     nombre = models.CharField(max_length=80)
     met = models.DecimalField(max_digits=4, decimal_places=1)
+    met_60 = models.DecimalField(
+        max_digits=4, decimal_places=1, null=True, blank=True, help_text="MET del compendio de adultos mayores (60+)"
+    )
     intensidad = models.CharField(max_length=10, choices=Intensidad.choices)
     activo = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -71,6 +74,9 @@ class Actividad(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["codigo_compendium"], name="uq_actividades_codigo"),
             models.CheckConstraint(condition=Q(met__gt=1, met__lte=20), name="ck_actividades_met"),
+            models.CheckConstraint(
+                condition=Q(met_60__isnull=True) | Q(met_60__gt=1, met_60__lte=20), name="ck_actividades_met_60"
+            ),
             models.CheckConstraint(
                 condition=(
                     Q(intensidad="ligera", met__lt=3)

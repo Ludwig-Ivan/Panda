@@ -51,14 +51,21 @@ class Command(BaseCommand):
 
     def _actividades(self, ruta: Path) -> int:
         filas = self._filas(ruta)
+        codigos = []
         for fila in filas:
+            codigo = fila["codigo_compendium"].strip()
+            met_60 = (fila.get("met_60") or "").strip()
             Actividad.objects.update_or_create(
-                codigo_compendium=fila["codigo_compendium"].strip(),
+                codigo_compendium=codigo,
                 defaults={
                     "nombre": fila["nombre"].strip(),
                     "met": Decimal(fila["met"]),
+                    "met_60": Decimal(met_60) if met_60 else None,
                     "intensidad": fila["intensidad"].strip(),
                     "activo": True,
                 },
             )
+            codigos.append(codigo)
+        # Las que ya no están en el CSV se desactivan; no se borran porque puede haber recomendaciones que las citen.
+        Actividad.objects.exclude(codigo_compendium__in=codigos).update(activo=False)
         return len(filas)
