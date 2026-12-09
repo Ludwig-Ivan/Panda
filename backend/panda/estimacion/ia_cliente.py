@@ -23,7 +23,7 @@ from panda.comun.errores import ErrorPanda
 log = structlog.get_logger(__name__)
 
 TIMEOUT_TEXTO_S = 30.0  # una extracción + hasta dos elecciones por ingrediente con Qwen
-TIMEOUT_ASISTENTE_S = 30.0
+TIMEOUT_ASISTENTE_S = 600.0
 TIMEOUT_ACTIVIDAD_S = 5.0
 CODIGOS_PARA_USUARIO = {"TEXT_NOT_UNDERSTOOD", "FOOD_NOT_FOUND"}
 
@@ -92,8 +92,9 @@ class ClienteIA:
         return self._llamar("POST", "/v1/actividad/calcular", TIMEOUT_ACTIVIDAD_S, json=datos)
 
     def responder_asistente(self, datos: dict[str, Any]) -> dict[str, Any]:
-        return self._llamar("POST", "/v1/asistente/responder", TIMEOUT_ASISTENTE_S, json=datos)
-
+        return self._llamar(
+            "POST", "/v1/asistente/responder", TIMEOUT_ASISTENTE_S, reintentar_timeout=False, json=datos
+        )
     # --- Interno -----------------------------------------------------------------------------------------------
     def _llamar(
         self, metodo: str, ruta: str, timeout_s: float, reintentar_timeout: bool = True, **kwargs: Any

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMealDraft } from '../../context/MealDraft.jsx'
-import { Camera } from 'lucide-react'
+import { Camera, Image as ImageIcon } from 'lucide-react'
 
 const MAX_MB = 10
 
@@ -34,7 +34,7 @@ export default function Captura() {
           <input type="file" accept="image/*" capture="environment" onChange={pick} hidden />
         </label>
         <label className="btn">
-          <Image size={20} aria-hidden="true"/> Elegir de galería
+          <ImageIcon size={20} aria-hidden="true"/> Elegir de galería
           <input type="file" accept="image/*" onChange={pick} hidden />
         </label>
       </div>
