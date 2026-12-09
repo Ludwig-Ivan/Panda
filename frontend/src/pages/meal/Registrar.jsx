@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMealDraft } from '../../context/MealDraft.jsx'
 import { Camera, PenLine } from 'lucide-react'
-
+import './meal.css'
 export default function Registrar() {
   const nav = useNavigate()
   const { reset } = useMealDraft()

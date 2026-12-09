@@ -2,6 +2,7 @@
 .modelos/
 data/BAM.xlsx
 deploy/.env.*
+.venv
 
 # Datos sin versionar montados en /datos por el compose de la raíz
 datos-privados/*

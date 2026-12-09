@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Orb from './Orb.jsx'
 import { mealsApi } from '../lib/mealsApi.js'
 import { X } from 'lucide-react'
-
+import './helpchat.css'
 const SUGERENCIAS = ['¿Cómo registro una comida?', '¿Qué tan exactas son las calorías?', '¿Cómo corrijo un alimento?']
 
 export default function HelpChat() {

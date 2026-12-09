@@ -43,7 +43,8 @@ services:
   # La primera vez descarga el modelo:  docker compose --profile llm exec ollama ollama pull qwen3:4b-instruct-2507-q4_K_M
   ollama:
     profiles: [ llm ]
-    image: ollama/ollama:latest # fija aquí la versión con la que lo pruebes
+    image: ollama/ollama:latest
+    ports: [ "11434:11434" ]
     volumes: [ ollama:/root/.ollama ]
     # Sin puertos publicados: solo lo alcanza el servicio de IA dentro de la red de compose
 

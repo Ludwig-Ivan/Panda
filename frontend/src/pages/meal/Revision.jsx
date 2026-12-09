@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMealDraft, newItem, calc, totals } from '../../context/MealDraft.jsx'
-
+import './meal.css'
 const inRange = (v, a, b) => Number(v) >= a && Number(v) <= b
 
 export default function Revision() {
@@ -57,7 +57,7 @@ export default function Revision() {
                       <input type="number" inputMode="numeric" min="1" max="2000" value={x.porcion_g} onChange={(e) => setPorcion(x.id, e.target.value)} aria-label={`Porción de ${x.nombre} en gramos`} />
                     </label>
                   </div>
-                  <div className="it-k"><b>{c.kcal} kcal</b>{c.min !== c.max && <small>{c.min} a {c.max}</small>}
+                  <div className="it-k"><strong>{c.kcal} kcal</strong>{c.min !== c.max && <small>{c.min} a {c.max}</small>}
                     <Link className="link-btn" to={`/comidas/nueva/item/${x.id}`} aria-label={`Editar ${x.nombre}`}>Editar</Link>
                     <button type="button" className="link-btn" onClick={() => remove(x.id)} aria-label={`Quitar ${x.nombre}`}>Quitar</button>
                   </div>
