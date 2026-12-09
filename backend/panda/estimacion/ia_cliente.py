@@ -92,9 +92,7 @@ class ClienteIA:
         return self._llamar("POST", "/v1/actividad/calcular", TIMEOUT_ACTIVIDAD_S, json=datos)
 
     def responder_asistente(self, datos: dict[str, Any]) -> dict[str, Any]:
-        return self._llamar(
-            "POST", "/v1/asistente/responder", TIMEOUT_ASISTENTE_S, reintentar_timeout=False, json=datos
-        )
+        return self._llamar("POST", "/v1/asistente/responder", TIMEOUT_ASISTENTE_S, reintentar_timeout=False, json=datos)
     # --- Interno -----------------------------------------------------------------------------------------------
     def _llamar(
         self, metodo: str, ruta: str, timeout_s: float, reintentar_timeout: bool = True, **kwargs: Any
