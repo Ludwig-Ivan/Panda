@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ImgSlot from '../components/ImgSlot.jsx'
 import { mealsApi } from '../lib/mealsApi.js'
+import { userApi } from '../lib/userApi.js'
 import s from './Home.module.css'
 import { 
   ArrowDown, ArrowRight, ArrowUp, Calendar, Camera, 
@@ -15,6 +16,36 @@ import panda1 from '../assets/img/banner.png'
 import panda2 from '../assets/img/panel-lateral.png'
 
 const AGUA_META = 2500
+// Estima el gasto energético diario mediante Mifflin-St Jeor.
+function calcularMetaKcal(perfil) {
+  const peso = Number(perfil.peso_kg)
+  const estatura = Number(perfil.estatura_cm)
+  const edad = Number(perfil.edad)
+
+  const factores = {
+    sedentario: 1.2,
+    ligero: 1.375,
+    moderado: 1.55,
+    alto: 1.725,
+  }
+
+  const factor = factores[perfil.nivel_actividad] || 1.2
+
+  let ajusteSexo = 0
+
+  if (perfil.sexo === 'masculino') {
+    ajusteSexo = 5
+  } else if (perfil.sexo === 'femenino') {
+    ajusteSexo = -161
+  } else {
+    ajusteSexo = -78
+  }
+
+  const metabolismoBasal =
+    10 * peso + 6.25 * estatura - 5 * edad + ajusteSexo
+
+  return Math.round(metabolismoBasal * factor)
+}
 const TIPS = [
   'Mantén una buena hidratación. El agua te ayuda a sentirte más lleno y mejora tu rendimiento.',
   'Incluye proteína en cada comida: te ayuda a sentirte satisfecho por más tiempo.',
@@ -28,16 +59,42 @@ const tipoComida = (iso) => {
 }
 
 // Hidratación guardada solo en este dispositivo (aún no existe tabla en la base de datos).
-const keyAgua = () => `panda_agua_${new Date().toDateString()}`
-function useAgua() {
-  const [v, setV] = useState(() => { 
-    try { return Number(localStorage.getItem(keyAgua())) || 0 } catch { return 0 } 
-  })
+function keyAgua(usuarioId) {
+  return `panda_agua_${usuarioId}_${new Date().toDateString()}`
+}
+
+function useAgua(usuarioId) {
+  const [v, setV] = useState(0)
+
+  useEffect(() => {
+    if (!usuarioId) {
+      setV(0)
+      return
+    }
+
+    try {
+      setV(Number(localStorage.getItem(keyAgua(usuarioId))) || 0)
+    } catch {
+      setV(0)
+    }
+  }, [usuarioId])
+
   const add = (ml) => {
-    const n = Math.min(v + ml, AGUA_META)
-    setV(n)
-    try { localStorage.setItem(keyAgua(), String(n)) } catch { /* sin almacenamiento */ }
+    if (!usuarioId) return
+
+    setV((actual) => {
+      const nuevo = Math.min(actual + ml, AGUA_META)
+
+      try {
+        localStorage.setItem(keyAgua(usuarioId), String(nuevo))
+      } catch {
+        // Sin almacenamiento
+      }
+
+      return nuevo
+    })
   }
+
   return [v, add]
 }
 
@@ -76,20 +133,59 @@ export default function Home() {
   const [h, setH] = useState(null)
   const [failed, setFailed] = useState(false)
   const [tip, setTip] = useState(0)
-  const [agua, addAgua] = useAgua()
-  
+  const [usuarioId, setUsuarioId] = useState(null)
+  const [agua, addAgua] = useAgua(usuarioId)
+  const [nivelActividad, setNivelActividad] = useState(null)
+  const [metaKcal, setMetaKcal] = useState(null)
+
+  useEffect(() => {
+    userApi.getCuenta()
+      .then((cuenta) => setUsuarioId(cuenta.id))
+      .catch(() => {})
+  }, [])
+
   useEffect(() => { 
     mealsApi.getHoy().then(setH).catch(() => setFailed(true)) 
   }, [])
 
-  const fecha = new Date().toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  useEffect(() => {
+    userApi.getPerfil()
+      .then((perfil) => {
+        setNivelActividad(perfil.nivel_actividad)
+        setMetaKcal(calcularMetaKcal(perfil))
+      })
+      .catch(() => {})
+  }, [])
+
+  const fecha = new Date().toLocaleDateString('es-MX', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+
   const total = h ? h.comidas.reduce((a, c) => a + c.kcal, 0) : 0
-  const left = h ? h.meta_kcal - total : 0
+
+  const hasMeta = Number(metaKcal) > 0
+  const left = hasMeta ? metaKcal - total : null
+  const porcentajeKcal = hasMeta
+    ? Math.min(total / metaKcal, 1)
+    : 0
+
   const o = h?.objetivo
   const span = o ? o.peso_inicial - o.peso_meta : 0
   const progreso = o && span > 0 ? Math.max(0, Math.min(1, (o.peso_inicial - o.peso_actual) / span)) : 0
   const semana = h?.peso_semana
   const delta = semana?.length > 1 ? (semana[semana.length - 1].v - semana[0].v).toFixed(1) : null
+
+  const RECOMENDACIONES = {
+    sedentario: { actividad: '15–20 min', entrenamiento: '20–30 min' },
+    ligero: { actividad: '20–30 min', entrenamiento: '30–40 min' },
+    moderado: { actividad: '25–30 min', entrenamiento: '40–50 min' },
+    alto: { actividad: '30 min', entrenamiento: '45–60 min' },
+  }
+
+const recomendacion = RECOMENDACIONES[nivelActividad] || RECOMENDACIONES.sedentario
 
   return (
     <main className={s.home}>
@@ -113,14 +209,28 @@ export default function Home() {
               <div className={s.ring}>
                 <svg viewBox="0 0 120 120" aria-hidden="true">
                   <circle className={s.trk} cx="60" cy="60" r="52" />
-                  <circle className={s.fill} cx="60" cy="60" r="52" style={{ strokeDashoffset: 326.7 * (1 - Math.min(total / (h?.meta_kcal || 1), 1)) }} />
+                  <circle className={s.fill} cx="60" cy="60" r="52" style={{ strokeDashoffset: 326.7 * (1 - porcentajeKcal) }} />
                 </svg>
-                <div className={s.ringTxt}><b>{total}</b><span>kcal</span><small>de {h ? h.meta_kcal.toLocaleString('es-MX') : '…'}</small></div>
-              </div>
+                      <div className={s.ringTxt}>
+                        <b>{total}</b>
+                        <span>kcal</span>
+                        <small>{hasMeta ? `de ${metaKcal.toLocaleString('es-MX')}` : 'Meta no disponible'}</small>
+                      </div>            
+                    </div>
               <div className={s.kcalInfo}>
                 <h2><Flame size={20} aria-hidden="true" /> Calorías</h2>
-                <p>{!h ? 'Cargando…' : left >= 0 ? <>Restantes: <b>{left} kcal</b></> : <>Superaste tu meta por <b>{-left} kcal</b></>}</p>
-                <div className={s.barDark}><i style={{ width: `${Math.min((total / (h?.meta_kcal || 1)) * 100, 100)}%` }} /></div>
+                  <p>
+                    {!h
+                      ? 'Cargando…'
+                      : !hasMeta
+                        ? 'Meta diaria no disponible'
+                        : left >= 0
+                          ? <>Restantes: <b>{left} kcal</b></>
+                          : <>Superaste tu meta por <b>{-left} kcal</b></>}
+                  </p>
+                  <div className={s.barDark}>
+    <i style={{ width: `${porcentajeKcal * 100}%` }} />
+  </div>
               </div>
             </section>
 
@@ -172,8 +282,8 @@ export default function Home() {
               <div><b>Hidratación</b><small>{(agua / 1000).toFixed(1)} L de {(AGUA_META / 1000).toFixed(1)} L</small><div className={s.bar}><i style={{ width: `${(agua / AGUA_META) * 100}%` }} /></div></div>
               <button type="button" className={s.round} onClick={() => addAgua(250)} aria-label="Añadir 250 mililitros de agua"><Plus size={20} aria-hidden="true" /></button>
             </div>
-            <div className={`${s.mini} ${s.soonCard}`} aria-disabled="true"><span className={s.miniIco} aria-hidden="true"><Footprints size={20} aria-hidden="true" /></span><div><b>Actividad</b><small>Próximamente</small></div></div>
-            <div className={`${s.mini} ${s.soonCard}`} aria-disabled="true"><span className={s.miniIco} aria-hidden="true"><Dumbbell size={20} aria-hidden="true" /></span><div><b>Entrenamiento</b><small>Próximamente</small></div></div>
+            <div className={`${s.mini}`} aria-disabled="true"><span className={s.miniIco} aria-hidden="true"><Footprints size={20} aria-hidden="true" /></span><div><b>Actividad</b><small>{recomendacion.actividad} de movimiento</small></div></div>
+            <div className={`${s.mini}`} aria-disabled="true"><span className={s.miniIco} aria-hidden="true"><Dumbbell size={20} aria-hidden="true" /></span><div><b>Entrenamiento</b><small>{recomendacion.entrenamiento} por sesion</small></div></div>
           </div>
         </div>
 
@@ -194,16 +304,6 @@ export default function Home() {
                 <div className={s.barLight}><i style={{ width: `${progreso * 100}%` }} /></div>
                 <b className={s.goalDelta}>{(o.peso_actual - o.peso_inicial).toFixed(0)} kg</b>
               </div>
-            </section>
-          )}
-
-          {semana && (
-            <section className={`${s.card} ${s.dark}`} aria-label="Progreso semanal">
-              <div className={s.rowBetween}>
-                <h2><TrendingDown size={20} aria-hidden="true" /> Tu progreso semanal</h2>
-                {delta && <span className={s.pill}>{delta} kg {Number(delta) <= 0 ? <ArrowDown size={20} aria-hidden="true" /> : <ArrowUp size={20} aria-hidden="true" />}</span>}
-              </div>
-              <Chart data={semana} />
             </section>
           )}
 

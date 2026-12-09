@@ -1,25 +1,107 @@
-// Endpoints de cuenta y ajustes. Son supuestos: ajústalos a la API Specification.
-import { send, MOCK, wait } from './api.js'
-import { mockUser } from './mockStore.js'
 
-const mock = async (fn) => { await wait(300); return fn() }
+import { send, clearAccessToken } from './api.js';
 
+// Convertir los nombres de propiedades del backend (camelCase)
+// a los nombres que esperan los componentes del frontend.
 export const userApi = {
-  getCuenta: () => (MOCK ? mock(() => { const u = mockUser.read(); return { email: u.email, guardar_fotos: u.guardar_fotos } }) : send('GET', '/usuarios/me/')),
-  saveFotos: (v) => (MOCK ? mock(() => { mockUser.save({ guardar_fotos: v }); return {} }) : send('PATCH', '/usuarios/me/', { guardar_fotos: v })),
+  // Obtener información de la cuenta.
+  async getCuenta() {
+    const data = await send('GET', '/usuarios/me');
 
-  getPerfil: () => (MOCK ? mock(() => mockUser.read().perfil) : send('GET', '/perfil/')),
-  savePerfil: (p) => (MOCK ? mock(() => { mockUser.save({ perfil: p }); return p }) : send('PUT', '/perfil/', p)),
+    return {
+      ...data,
+      guardar_fotos: data.guardarFotos,
+    };
+  },
 
-  getPreferencias: () => (MOCK ? mock(() => ({ actividades: mockUser.read().actividades })) : send('GET', '/preferencias-actividad/')),
-  savePreferencias: (ids) => (MOCK ? mock(() => { mockUser.save({ actividades: ids }); return {} }) : send('PUT', '/preferencias-actividad/', { actividades: ids })),
+  // Actualizar la preferencia de guardar fotografías.
+  saveFotos(valor) {
+    return send('PATCH', '/usuarios/me', {
+      guardarFotos: valor,
+    });
+  },
 
-  getConsentimientos: () => (MOCK ? mock(() => mockUser.read().consentimientos) : send('GET', '/consentimientos/')),
+  // Obtener el perfil físico.
+  async getPerfil() {
+    const data = await send('GET', '/perfil');
 
-  // Borra todas las comidas del usuario (items, correcciones, recomendaciones) y sus fotos en R2.
-  deleteHistorial: () => (MOCK ? mock(() => { try { sessionStorage.removeItem('panda_mock_meals') } catch { /* nada */ } return {} }) : send('DELETE', '/comidas/')),
-  // Borra la cuenta en cascada; el servidor valida la contraseña y elimina las fotos (RD-08).
-  deleteCuenta: (password) => (MOCK ? mock(() => { mockUser.clear(); return {} }) : send('DELETE', '/usuarios/me/', { password })),
-  // Pone en la blacklist los refresh tokens vigentes del usuario.
-  logout: () => (MOCK ? mock(() => ({})) : send('POST', '/auth/logout/')),
-}
+    return {
+      ...data,
+      peso_kg: data.pesoKg,
+      estatura_cm: data.estaturaCm,
+      nivel_actividad: data.nivelActividad,
+    };
+  },
+
+  // Guardar el perfil físico.
+  savePerfil(perfil) {
+    return send('PUT', '/perfil', {
+      edad: perfil.edad,
+      sexo: perfil.sexo,
+      pesoKg: perfil.peso_kg,
+      estaturaCm: perfil.estatura_cm,
+      nivelActividad: perfil.nivel_actividad,
+    });
+  },
+
+  // Obtener las actividades preferidas.
+  async getPreferencias() {
+    const data = await send(
+      'GET',
+      '/perfil/preferencias-actividad'
+    );
+
+    return {
+      actividades: data.actividadIds || [],
+    };
+  },
+
+  // Guardar las actividades preferidas.
+  savePreferencias(ids) {
+    return send(
+      'PUT',
+      '/perfil/preferencias-actividad',
+      { actividadIds: ids }
+    );
+  },
+
+  // Obtener los consentimientos aceptados.
+  async getConsentimientos() {
+    const data = await send('GET', '/consentimientos')
+
+    return (data.aceptados || []).map((consentimiento) => ({
+      ...consentimiento,
+      aceptado_at: consentimiento.aceptadoAt,
+    }))
+  },
+
+
+  // Eliminar todas las comidas y fotografías del historial.
+  deleteHistorial() {
+    return send(
+      'DELETE',
+      '/comidas',
+      undefined,
+      true,
+      { 'X-Confirm': 'eliminar-historial' }
+    );
+  },
+
+  // Eliminar la cuenta.
+  async deleteCuenta(password) {
+    try {
+      return await send('DELETE', '/usuarios/me', { password })
+    } finally {
+      clearAccessToken()
+    }
+  },
+
+  // Cerrar sesión.
+  async logout() {
+    try {
+      return await send('POST', '/auth/logout');
+    } finally {
+      clearAccessToken();
+    }
+  },
+};

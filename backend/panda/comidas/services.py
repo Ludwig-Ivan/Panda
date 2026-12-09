@@ -177,7 +177,10 @@ def crear_comida_manual(usuario, items: list[dict], consumida_at=None) -> Comida
     perfil = usuario.perfil
     with transaction.atomic():
         comida = Comida.objects.create(
-            usuario=usuario, origen=OrigenComida.MANUAL, consumida_at=consumida_at or timezone.now()
+            usuario=usuario,
+            origen=OrigenComida.MANUAL,
+            estado=EstadoComida.CONFIRMADA,
+            consumida_at=consumida_at or timezone.now(),
         )
         ComidaItem.objects.bulk_create([ComidaItem(comida=comida, **_datos_item_usuario(e)) for e in items])
         _recalcular(comida, perfil)

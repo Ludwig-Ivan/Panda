@@ -14,7 +14,6 @@ const NAV = [
   { to: '/inicio', label: 'Inicio', icon: <House size={20} aria-hidden="true" />, ready: true },
   { to: '/comidas/nueva', label: 'Registrar comida', icon: <Plus size={20} aria-hidden="true" />, ready: true },
   { to: '/historial', label: 'Historial', icon: <History size={20} aria-hidden="true" />, ready: true },
-  { to: '/progreso', label: 'Progreso', icon: <ChartColumn size={20} aria-hidden="true" />, ready: false },
   { to: '/ajustes', label: 'Ajustes', icon: <Settings size={20} aria-hidden="true" />, ready: true },
 ]
 
@@ -86,7 +85,6 @@ export default function AppLayout() {
         <Item n={NAV[2]} base={s.tab} />
         <NavLink to={NAV[1].to} className={s.tabFab} aria-label="Registrar comida"><Plus size={20} aria-hidden="true" /></NavLink>
         <Item n={NAV[3]} base={s.tab} />
-        <Item n={NAV[4]} base={s.tab} />
       </nav>
 
       <div className={`${s.helpChatWrapper} ${!showHelpChat ? s.hidden : ''}`}>

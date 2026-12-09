@@ -1,9 +1,9 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { MealDraftProvider } from './context/MealDraft.jsx'
 import PublicLayout from './components/PublicLayout.jsx'
 import AppLayout from './components/AppLayout.jsx'
-
+import { restoreSession } from './lib/api.js'
 // Carga perezosa (Lazy loading) para optimizar el rendimiento con Vite
 const Landing = lazy(() => import('./pages/auth/Landing.jsx'))
 const Register = lazy(() => import('./pages/auth/Register.jsx'))
@@ -38,6 +38,41 @@ const LoadingSpinner = () => (
   </div>
 )
 
+function ProtectedLayout() {
+  const [status, setStatus] = useState('checking')
+
+  useEffect(() => {
+    let active = true
+
+    const handleExpired = () => {
+      setStatus('unauthenticated')
+    }
+
+    window.addEventListener('panda:sesion-expirada', handleExpired)
+
+    restoreSession().then((valid) => {
+      if (active) {
+        setStatus(valid ? 'authenticated' : 'unauthenticated')
+      }
+    })
+
+    return () => {
+      active = false
+      window.removeEventListener('panda:sesion-expirada', handleExpired)
+    }
+  }, [])
+
+  if (status === 'checking') {
+    return <LoadingSpinner />
+  }
+
+  if (status === 'unauthenticated') {
+    return <Navigate to="/acceso" replace />
+  }
+
+  return <AppLayout />
+}
+
 export default function App() {
   return (
     <Suspense fallback={<LoadingSpinner />}>
@@ -55,7 +90,7 @@ export default function App() {
         <Route path="onboarding" element={<Onboarding />} />
 
         {/* Rutas Privadas de la App (Protegidas por AppLayout) */}
-        <Route element={<AppLayout />}>
+        <Route element={<ProtectedLayout />}>
           <Route path="inicio" element={<Home />} />
           <Route path="historial" element={<Historial />} />
 
