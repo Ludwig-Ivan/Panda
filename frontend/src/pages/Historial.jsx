@@ -42,7 +42,7 @@ export default function Historial() {
           <h2 style={{ textTransform: 'capitalize' }}>{g.label}<span>{g.items.reduce((a, c) => a + c.kcal, 0)} kcal</span></h2>
           <ul className="meals">
             {g.items.map((c) => (
-              <li key={c.id}><Link className="meal-row" to={`/comidas/${c.id}`}><time>{c.hora}</time><span>{c.nombre}</span><b>{c.kcal} kcal</b></Link></li>
+              <li key={c.id}><Link className="meal-row" to={`/comidas/${c.id}`}><span>{c.nombre}</span><b>{c.kcal} kcal</b></Link></li>
             ))}
           </ul>
         </section>

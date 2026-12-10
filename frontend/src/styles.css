@@ -599,3 +599,7 @@ input:not([type=checkbox]):not([type=range]):not([type=radio]), select {
     grid-template-columns: 1fr;
   }
 }
+
+.act-selector.compacto { gap: 6px; }
+.act-selector.compacto > label { font-size: .75rem; }
+.act-selector.compacto select { padding: 8px 10px; font-size: .85rem; }

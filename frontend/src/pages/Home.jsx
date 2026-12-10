@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ImgSlot from '../components/ImgSlot.jsx'
+import SelectorActividad from '../components/SelectorActividad.jsx'
 import { mealsApi } from '../lib/mealsApi.js'
 import { userApi } from '../lib/userApi.js'
 import s from './Home.module.css'
@@ -53,9 +54,18 @@ const TIPS = [
   'Dormir bien ayuda a regular el hambre y mejora tus resultados.',
 ]
 
-const tipoComida = (iso) => { 
-  const h = new Date(iso).getHours() 
-  return h < 11 ? 'Desayuno' : h < 17 ? 'Comida' : h < 22 ? 'Cena' : 'Snack' 
+// Desplegable con las actividades recomendadas para una comida y su tiempo.
+function ActividadesComida({ comidaId }) {
+  const [rec, setRec] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    mealsApi.getRecomendacion(comidaId).then((r) => alive && setRec(r)).catch(() => {})
+    return () => { alive = false }
+  }, [comidaId])
+
+  if (!rec?.items?.length) return null
+  return <SelectorActividad items={rec.items} id={`actividad-${comidaId}`} etiqueta="Actividades para quemar esta comida" compacto />
 }
 
 // Hidratación guardada solo en este dispositivo (aún no existe tabla en la base de datos).
@@ -256,17 +266,16 @@ const recomendacion = RECOMENDACIONES[nivelActividad] || RECOMENDACIONES.sedenta
             {h && h.comidas.length === 0 && <p className={s.muted}>Aún no registras comidas hoy.</p>}
             <ul className={s.meals}>
               {h?.comidas.map((c) => (
-                <li key={c.id}>
+                <li key={c.id} className={s.mealItem}>
                   <Link className={s.meal} to={`/comidas/${c.id}`}>
-                    <ImgSlot src={c.foto} w={64} h={52} label="Foto" alt={`Foto de ${c.nombre}`} />
+                    <ImgSlot src={c.foto} w={64} h={52} label="Foto" alt="Foto de la comida" />
                     <span className={s.mealTxt}>
-                      {c.consumida_at && <small>{tipoComida(c.consumida_at)}</small>}
-                      <b>{c.nombre}</b>
-                      <small>{c.kcal} kcal{c.macros && <> &nbsp; P {c.macros.p} g &nbsp; C {c.macros.c} g &nbsp; G {c.macros.g} g</>}</small>
+                      <b>{c.kcal} kcal</b>
+                      {c.macros && <small>P {c.macros.p} g &nbsp; C {c.macros.c} g &nbsp; G {c.macros.g} g</small>}
                     </span>
-                    <time>{c.consumida_at ? new Date(c.consumida_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : c.hora}</time>
                     <span aria-hidden="true"><ChevronRight size={20} aria-hidden="true" /></span>
                   </Link>
+                  <ActividadesComida comidaId={c.id} />
                 </li>
               ))}
             </ul>
