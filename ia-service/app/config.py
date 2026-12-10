@@ -78,6 +78,13 @@ class Settings(BaseSettings):
     def _sha_en_minusculas(cls, valor):
         return valor.strip().lower() if valor else valor
 
+    @field_validator("llm_razonamiento", mode="before")
+    @classmethod
+    def _razonamiento_vacio(cls, valor):
+        if isinstance(valor, str) and valor.strip() == "":
+            return None
+        return valor
+
 
 @lru_cache
 def get_settings() -> Settings:
