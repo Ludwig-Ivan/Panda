@@ -101,8 +101,21 @@ class LLMTransformers:
 # El modelo falso no razona: parte la descripción en alimentos y, si no hay gramos explícitos, usa una
 # porción típica. Sirve para desarrollo y pruebas sin GPU; el modelo real (Qwen) hace la extracción de verdad.
 _NUMEROS = {
-    "un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6,
-    "siete": 7, "ocho": 8, "nueve": 9, "diez": 10, "once": 11, "doce": 12, "quince": 15,
+    "un": 1,
+    "una": 1,
+    "uno": 1,
+    "dos": 2,
+    "tres": 3,
+    "cuatro": 4,
+    "cinco": 5,
+    "seis": 6,
+    "siete": 7,
+    "ocho": 8,
+    "nueve": 9,
+    "diez": 10,
+    "once": 11,
+    "doce": 12,
+    "quince": 15,
 }
 _SEPARADOR = re.compile(r"\s*(?:,|;|\+| y | más | and )\s*", flags=re.I)
 _EXPLICITO = re.compile(r"(\d+(?:[.,]\d+)?)\s*(g|gr|gramos|ml|mililitros)\b\s*(?:de\s+)?(.+)", flags=re.I)
@@ -199,6 +212,11 @@ def _extraccion_falsa(texto: str) -> str:
         else:
             gramos_medida, nombre = _separar_medida(trozo)
             if not nombre:
+                continue
+            # Sin cantidad ni medida expl?cita solo aceptamos nombres que parezcan alimento
+            # (evita convertir saludos/frases en "alimentos" y romper TEXT_NOT_UNDERSTOOD).
+            parece_alimento = gramos_medida is not None or any(p.search(nombre) for p, _ in _GRAMOS_POR_TIPO)
+            if not parece_alimento:
                 continue
             gramos = gramos_medida or _gramos_tipicos(nombre)
         alimentos.append(
