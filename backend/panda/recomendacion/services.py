@@ -30,6 +30,7 @@ def regenerar_recomendacion(comida, perfil: Perfil) -> Recomendacion:
         catalogo=catalogo_actividades(),
         preferidas=preferidas,
         p=parametros(),
+        edad=perfil.edad,  # ADR-01: K y MET según la edad (met-neto-v2)
     )
     Recomendacion.objects.filter(comida=comida).delete()
     modelo = Recomendacion.objects.create(

@@ -8,7 +8,17 @@ from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 env = environ.Env()
-environ.Env.read_env(BASE_DIR / ".env")
+# Carga centralizada (raíz del monorepo) y compatibilidad legacy (backend/.env).
+# La raíz prevalece para evitar conflictos cuando ambos existen.
+_legacy_env = BASE_DIR / ".env"
+_root_env = BASE_DIR.parent / ".env"
+if _legacy_env.exists():
+    environ.Env.read_env(_legacy_env)
+if _root_env.exists():
+    try:
+        environ.Env.read_env(_root_env, overwrite=True)
+    except TypeError:
+        environ.Env.read_env(_root_env)
 
 # --- General -------------------------------------------------------------
 ENV = env("ENV", default="development")
@@ -96,7 +106,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # --- Internacionalización -----------------------------------------------
 LANGUAGE_CODE = "es-mx"
-TIME_ZONE = "UTC"
+TIME_ZONE = "America/Mexico_City"
 USE_I18N = True
 USE_TZ = True
 

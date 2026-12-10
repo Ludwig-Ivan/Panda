@@ -58,6 +58,17 @@ def _numero(datos: Any, *ruta: str) -> float:
     return float(datos)
 
 
+def _codigo_error(r: httpx.Response) -> str | None:
+    """Código de `{"error": {"code": ...}}` o None si el cuerpo no tiene ese formato."""
+    try:
+        datos = r.json()
+    except ValueError:
+        return None
+    error = datos.get("error") if isinstance(datos, dict) else None
+    codigo = error.get("code") if isinstance(error, dict) else None
+    return codigo if isinstance(codigo, str) else None
+
+
 def _a_resultado(datos: Any) -> ResultadoVision:
     kcal = _numero(datos, "nutrientes", "calorias", "valor")
     masa = _numero(datos, "nutrientes", "masa", "valor")
@@ -102,6 +113,9 @@ class IAPropiaVisionProvider:
             raise ErrorVisionTransitorio(type(exc).__name__) from exc
         if r.status_code == 429 or r.status_code >= 500:
             raise ErrorVisionTransitorio(f"Servicio de IA respondió {r.status_code}")
+        if r.status_code == 422 and _codigo_error(r) == "NO_FOOD_DETECTED":
+            # Respuesta válida del filtro «¿es comida?»: no es una falla del servicio ni abre el circuito.
+            return ResultadoVision(es_comida=False, proveedor=self.nombre, modelo_version="filtro-comida")
         if r.status_code != 200:
             raise ErrorVisionPermanente(f"Servicio de IA respondió {r.status_code}")
         try:

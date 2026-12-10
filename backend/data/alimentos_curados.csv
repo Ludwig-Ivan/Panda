@@ -1,6 +1,101 @@
 nombre,alias,kcal_100g,porcion_tipica_g,fuente_ref
 Tacos de pollo (tortilla de maíz),tacos de pollo|taco de pollo,175.56,180,curado-001
-Frijoles de la olla,frijoles|frijoles negros,89,150,curado-002
-Frijoles refritos,,135,100,curado-003
+Frijoles de la olla,frijoles|frijoles negros|frijol,89,150,curado-002
+Frijoles refritos,frijoles fritos,135,100,curado-003
 Arroz rojo,arroz a la mexicana|arroz,150,120,curado-004
-Agua de jamaica,,40,300,curado-005
+Agua de jamaica,jamaica,40,300,curado-005
+Arroz blanco,arroz cocido,130,150,curado-006
+Huevo cocido,huevo hervido|huevo,155,50,curado-007
+Huevo revuelto,huevos revueltos,196,100,curado-008
+Huevo frito,huevo estrellado,196,60,curado-009
+Pechuga de pollo asada,pollo asado|pechuga de pollo|pollo,165,120,curado-010
+Pollo frito,pollo empanizado,260,120,curado-011
+Carne de res asada,bistec|carne asada|res,250,120,curado-012
+Carne molida de res,carne molida,250,100,curado-013
+Pescado asado,pescado|filete de pescado,120,120,curado-014
+Atún en agua,atun|lata de atun,116,100,curado-015
+Tortilla de maíz,tortilla|tortillas,218,30,curado-016
+Tortilla de harina,tortilla de harina de trigo,312,40,curado-017
+Pan blanco,pan de caja|pan,265,30,curado-018
+Bolillo,pan bolillo,270,60,curado-019
+Aguacate,palta,160,50,curado-020
+Plátano,banana|platano,89,120,curado-021
+Manzana,,52,180,curado-022
+Naranja,,47,150,curado-023
+Papaya,,43,150,curado-024
+Mango,,60,150,curado-025
+Sandía,sandia,30,200,curado-026
+Melón,melon,34,200,curado-027
+Uvas,uva,69,150,curado-028
+Fresa,fresas,32,150,curado-029
+Leche entera,leche,61,240,curado-030
+Leche descremada,leche light,35,240,curado-031
+Yogur natural,yogurt natural|yogur,59,125,curado-032
+Queso panela,panela,72,40,curado-033
+Queso Oaxaca,quesillo,310,40,curado-034
+Queso fresco,,264,40,curado-035
+Crema,,345,15,curado-036
+Jamón de pavo,jamon,111,30,curado-037
+Frijoles negros cocidos,frijoles negros,132,100,curado-038
+Lentejas cocidas,lentejas,116,100,curado-039
+Garbanzo cocido,garbanzos,164,100,curado-040
+Papa cocida,papa hervida|patata,87,150,curado-041
+Papa frita,papas fritas,312,100,curado-042
+Camote cocido,camote,90,150,curado-043
+Tomate rojo,jitomate|tomate,18,100,curado-044
+Cebolla,,40,50,curado-045
+Lechuga,,15,50,curado-046
+Pepino,,15,100,curado-047
+Zanahoria,,41,80,curado-048
+Brócoli,brocoli,34,100,curado-049
+Calabacita,calabaza,17,100,curado-050
+Nopales,nopal,16,100,curado-051
+Chayote,,19,100,curado-052
+Espinaca,espinacas,23,100,curado-053
+Avena cocida,avena,71,150,curado-054
+Cereal con leche,cereal,180,200,curado-055
+Café con leche,cafe con leche,45,240,curado-056
+Café negro,cafe,2,240,curado-057
+Jugo de naranja,jugo naranja,45,240,curado-058
+Refresco de cola,refresco|coca cola,41,355,curado-059
+Agua natural,agua,0,250,curado-060
+Tostada horneada,tostada,389,12,curado-061
+Ensalada verde,ensalada,35,150,curado-062
+Guacamole,,160,60,curado-063
+Salsa roja,salsa,20,30,curado-064
+Salsa verde,,25,30,curado-065
+Tamal de pollo,tamal,215,150,curado-066
+Quesadilla de queso,quesadilla,320,120,curado-067
+Sopa de verduras,sopa|caldo de verduras,35,250,curado-068
+Caldo de pollo,caldo,36,250,curado-069
+Pasta cocida,espagueti|pasta,131,150,curado-070
+Pizza de queso,pizza,266,100,curado-071
+Hamburguesa,,295,150,curado-072
+Hot dog,perro caliente,290,120,curado-073
+Chocolate,,546,20,curado-074
+Galletas,,450,30,curado-075
+Aceite vegetal,aceite,884,10,curado-076
+Mantequilla,,717,10,curado-077
+Azúcar,azucar,387,10,curado-078
+Miel,,304,15,curado-079
+Nueces,nuez,654,30,curado-080
+Almendras,almendra,579,30,curado-081
+Cacahuates,cacahuate|mani,567,30,curado-082
+Elote cocido,maiz cocido|elote,96,150,curado-083
+Pozole,pozole rojo,90,300,curado-084
+Chilaquiles,,180,250,curado-085
+Molletes,,230,180,curado-086
+Burrito de frijol,burrito,210,200,curado-087
+Enchiladas,enchilada,170,220,curado-088
+Pescado empanizado,,220,120,curado-089
+Camarones cocidos,camaron|camarones,99,100,curado-090
+Tofu,,76,100,curado-091
+Sopa de lentejas,,90,250,curado-092
+Puré de papa,pure de papa,103,150,curado-093
+Pan integral,pan integral de caja,247,30,curado-094
+Tortilla integral,,200,35,curado-095
+Yogur con fruta,yogurt con fruta,100,150,curado-096
+Smoothie de frutas,licuado de fruta|licuado,70,300,curado-097
+Té sin azúcar,te,1,240,curado-098
+Barra de granola,granola,420,40,curado-099
+Gelatina,gelatina preparada,62,120,curado-100

@@ -2,15 +2,14 @@ from dataclasses import dataclass
 
 import structlog
 from django.conf import settings
-from django.utils.module_loading import import_string
 
 from panda.catalogos.models import Alimento
 from panda.catalogos.services import mapear_nombre
 from panda.comun.errores import SinComidaDetectada, VisionNoDisponible
 from panda.dominio import calorias as dc
 
+from .fabrica import proveedor_vision
 from .puertos import AlimentoDetectado, ErrorVisionPermanente, ErrorVisionTransitorio, VisionProvider
-from .resiliencia import ProveedorResiliente, breaker
 
 log = structlog.get_logger(__name__)
 
@@ -36,9 +35,8 @@ class Estimacion:
 
 
 def obtener_proveedor() -> VisionProvider:
-    cfg = settings.PANDA["VISION"]
-    interno = import_string(cfg["PROVIDER"])()
-    return ProveedorResiliente(interno, breaker(), cfg["REINTENTOS"], cfg["MIN_RESTANTE_REINTENTO_S"])
+    """Una sola forma de construir el proveedor: acepta alias (`fake`, `ia_propia`) o la ruta de la clase (T-260)."""
+    return proveedor_vision()
 
 
 def _es_valido(a: AlimentoDetectado) -> bool:

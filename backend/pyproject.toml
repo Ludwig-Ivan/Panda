@@ -2,6 +2,9 @@
 addopts = "--ds=config.settings.test -ra --strict-markers"
 python_files = ["test_*.py"]
 testpaths = ["tests"]
+markers = [
+    "integracion: contrato con el servicio de IA real (docker compose --profile test run --rm integracion)",
+]
 
 [tool.coverage.run]
 source = ["panda"]
@@ -15,14 +18,14 @@ extend-exclude = ["*/migrations/*"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "BLE", "SIM"]
 ignore = [
-    "S101",   # assert en pruebas
-    "DJ001",  # CharField null=True es intencional (Diseño de BD: NULL = "sin dato")
-    "DJ008",  # no todos los modelos necesitan __str__
+    "S101",  # assert en pruebas
+    "DJ001", # CharField null=True es intencional (Diseño de BD: NULL = "sin dato")
+    "DJ008", # no todos los modelos necesitan __str__
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S105", "S106"]
-"config/settings/dev.py" = ["S104"]   # 0.0.0.0 solo dentro de Docker
+"config/settings/dev.py" = ["S104"] # 0.0.0.0 solo dentro de Docker
 
 [tool.mypy]
 python_version = "3.12"

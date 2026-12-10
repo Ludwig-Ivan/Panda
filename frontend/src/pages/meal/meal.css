@@ -1,0 +1,178 @@
+/* ===== Base de páginas de comida ===== */
+.page { max-width: 1100px; margin: 0 auto; padding: 32px 40px; display: flex; flex-direction: column; gap: 16px; }
+.page.narrow { max-width: 640px; }
+.page h1 { margin: 0; font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 700; letter-spacing: -0.02em; }
+.hint { margin: 6px 0 0; color: #7a6a60; }
+
+.card {border: 1px solid #f0e2d6; border-radius: 20px; padding: 20px 22px; }
+
+/* ===== Registrar: opciones ===== */
+.choice { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.choice:hover { border-color: #e8590c; box-shadow: 0 6px 18px rgba(232, 89, 12, .12); }
+.choice > span:last-child { display: flex; flex-direction: column; gap: 4px; }
+.choice small { color: #7a6a60; font-size: .9rem; }
+.choice-ico { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; background: #fff0e5; color: #e8590c; }
+
+/* Registrar: alinear a la izquierda */
+.page .choice {
+  align-items: flex-start;
+  text-align: left;
+}
+.page .choice > span:last-child {
+  align-items: flex-start;
+  text-align: left;
+}
+
+/* Separación entre módulos */
+.page > header { margin-bottom: 8px; }
+
+.card + .card,
+.page > .card + .card {
+  margin-top: 24px;
+}
+
+/* Más aire dentro de las tarjetas */
+.card { padding: 24px 28px; }
+.card > * + * { margin-top: 16px; }
+
+/* ===== Lista de resultados (Buscar alimento) ===== */
+.page ul:has(> li > button):not(:has(input)) {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.page ul:has(> li > button):not(:has(input)) li { margin: 0; }
+
+.page ul:has(> li > button):not(:has(input)) li > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 4px;
+  width: 100%;
+  padding: 16px 20px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: #fffaf5;
+  border: 1px solid #f0e2d6;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+
+.page ul:has(> li > button):not(:has(input)) li > button:hover {
+  border-color: #e8590c;
+  box-shadow: 0 6px 18px rgba(232, 89, 12, .12);
+  transform: translateY(-1px);
+}
+
+.page ul:has(> li > button):not(:has(input)) li > button:focus-visible {
+  outline: 2px solid #e8590c;
+  outline-offset: 2px;
+}
+
+/* Nombre en su propia línea, datos debajo */
+.page ul:has(> li > button):not(:has(input)) li > button > :first-child {
+  flex: 1 0 100%;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.page ul:has(> li > button):not(:has(input)) li > button > :not(:first-child) {
+  font-size: .9rem;
+  color: #7a6a60;
+}
+
+/* ===== Tu comida: alimentos agregados ===== */
+.card ul:has(input) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.card ul:has(input) > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid #f0e2d6;
+}
+.card ul:has(input) > li:first-child { padding-top: 0; }
+.card ul:has(input) > li:last-child { border-bottom: 0; padding-bottom: 8px; }
+
+/* Nombre del alimento */
+.card ul:has(input) > li > :first-child {
+  flex: 1 0 100%;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* Porción: etiqueta + campo */
+.card ul:has(input) > li label {
+  flex: 1 0 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: .85rem;
+  color: #7a6a60;
+}
+.card ul:has(input) input[type="number"] {
+  width: 100%;
+  max-width: 220px;
+  padding: 10px 14px;
+  font: inherit;
+  color: #1a1412;
+  background: #fff;
+  border: 1px solid #f0e2d6;
+  border-radius: 12px;
+}
+.card ul:has(input) input[type="number"]:focus {
+  outline: 2px solid #e8590c;
+  outline-offset: 1px;
+}
+
+/* Calorías a la izquierda, acciones a la derecha */
+.card ul:has(input) > li > strong,
+.card ul:has(input) > li > b:not(:first-child) {
+  margin-right: auto;
+  font-size: 1.1rem;
+  color: #e8590c;
+}
+
+.card ul:has(input) > li > a,
+.card ul:has(input) > li > button {
+  font: inherit;
+  font-size: .9rem;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* Editar: contorno naranja */
+.card ul:has(input) > li > a {
+  color: #e8590c;
+  border: 1px solid #e8590c;
+  background: transparent;
+}
+.card ul:has(input) > li > a:hover { background: #fff0e5; }
+
+/* Quitar: discreto, se vuelve rojo al pasar el cursor */
+.card ul:has(input) > li > button {
+  color: #7a6a60;
+  background: transparent;
+  border: 1px solid #f0e2d6;
+}
+.card ul:has(input) > li > button:hover {
+  color: #c92a2a;
+  border-color: #c92a2a;
+  background: #fff5f5;
+}
