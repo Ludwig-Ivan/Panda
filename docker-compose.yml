@@ -1,0 +1,235 @@
+# docker-compose.yml — entorno LOCAL completo de Panda
+# Backend + servicio de IA + PostgreSQL
+#
+#   cp .env.example .env
+#   # edita .env (mínimo: PANDA_IA_API_KEY)
+#
+#   docker compose up -d --build
+#       Inicia PostgreSQL, backend, IA y frontend (Nginx).
+#
+#   docker compose --profile web up -d
+#       Agrega frontend Vite dev server en http://localhost:5173.
+#       (No lo levantes junto con "frontend": ambos usan el puerto 5173)
+#
+#   docker compose --profile llm up -d
+#       Agrega Ollama (texto y asistente con Qwen).
+#
+#   docker compose --profile test run --rm ia-pruebas
+#       Ejecuta las pruebas del servicio de IA.
+#
+#   docker compose exec api pytest
+#       Ejecuta las pruebas del backend.
+#
+#   docker compose --profile test run --rm integracion
+#       Contrato backend ↔ IA (IA real, BD de pruebas).
+#
+# GPU:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+#
+# Solo para desarrollo local.
+# Staging y Producción utilizan sus propios archivos.
+
+name: panda
+
+x-backend-env: &backend-env
+  ENV: ${ENV:-development}
+  DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-solo-para-desarrollo-local-no-es-secreto}
+  DEBUG: ${DEBUG:-true}
+  DATABASE_URL: ${DATABASE_URL:-postgres://panda:panda@db:5432/panda}
+  STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0,api}
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+  AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+  VISION_PROVIDER: ${VISION_PROVIDER:-ia_propia}
+  IA_SERVICE_URL: ${IA_SERVICE_URL:-http://ia:8000}
+  VISION_API_KEY: ${PANDA_IA_API_KEY:?Copia .env.example a .env y define PANDA_IA_API_KEY}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+services:
+  # --------------------------------------------------
+  # Frontend (Nginx + build de producción)
+  # --------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # /api/v1 funciona con nginx.config (proxy /api/ -> host.docker.internal:8000)
+        VITE_API_URL: ${VITE_API_URL_BUILD:-/api/v1}
+    ports:
+      - "5173:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+  # --------------------------------------------------
+  # PostgreSQL
+  # --------------------------------------------------
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: panda
+      POSTGRES_PASSWORD: panda
+      POSTGRES_DB: panda
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U panda -d panda" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # --------------------------------------------------
+  # Backend Django REST Framework
+  # --------------------------------------------------
+  api:
+    build:
+      context: ./backend
+      args:
+        REQUIREMENTS: dev
+    image: panda-api:dev
+
+    # migrate crea también la tabla de caché (comun/0001).
+    # Catálogos y usuario demo son idempotentes (solo DEBUG).
+    command: >
+      sh -c "python manage.py migrate --noinput && python manage.py cargar_catalogos && python manage.py crear_usuario_demo && python manage.py runserver 0.0.0.0:8000"
+
+    environment: *backend-env
+
+    # En Linux, define UID=$(id -u) en .env
+    # para poder escribir media/ en tu carpeta.
+    user: "${UID:-1000}"
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - ./backend:/app
+
+    depends_on:
+      db:
+        condition: service_healthy
+      ia:
+        condition: service_started
+
+  # --------------------------------------------------
+  # Servicio de IA
+  # --------------------------------------------------
+  ia:
+    build:
+      context: ./ia-service
+      args:
+        VARIANTE: cpu
+    image: panda-ia:cpu
+
+    environment:
+      IA_API_KEYS: ${PANDA_IA_API_KEY:?Copia .env.example a .env y define PANDA_IA_API_KEY}
+      IA_MODELO: ${IA_MODELO:-falso}
+      IA_MODELO_URL: ${IA_MODELO_URL:-}
+      IA_MODELO_SHA256: ${IA_MODELO_SHA256:-}
+      IA_MODELO_DIR: ${IA_MODELO_DIR:-/modelos}
+      IA_DISPOSITIVO: ${IA_DISPOSITIVO:-cpu}
+      IA_FILTRO_COMIDA: ${IA_FILTRO_COMIDA:-no}
+      IA_LLM: ${IA_LLM:-falso}
+      IA_LLM_URL: ${IA_LLM_URL:-http://ollama:11434/v1}
+      IA_LLM_MODELO: ${IA_LLM_MODELO:-qwen3:4b-instruct-2507-q4_K_M}
+      IA_LLM_API_KEY: ${IA_LLM_API_KEY:-}
+      IA_LLM_TIMEOUT_S: ${IA_LLM_TIMEOUT_S:-25}
+      IA_LLM_RAZONAMIENTO: ${IA_LLM_RAZONAMIENTO:-}
+      IA_BAM_PATH: ${IA_BAM_PATH:-/datos/BAM.xlsx}
+      IA_USDA_API_KEY: ${IA_USDA_API_KEY:-}
+      IA_USDA_CACHE_PATH: ${IA_USDA_CACHE_PATH:-/modelos/cache_usda.sqlite3}
+      IA_DEMO: ${IA_DEMO:-true}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
+      TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-1}
+
+    ports:
+      - "8100:8000"
+
+    # Local: /demo y /docs en http://localhost:8100
+    volumes:
+      - modelos:/modelos
+      - hf-cache:/home/ia/.cache/huggingface
+      - ./ia-service/datos-privados:/datos:ro
+
+    healthcheck:
+      # Sano = componentes cargados, no solo proceso vivo.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4)"
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      # La primera descarga de best.pt puede tardar.
+      start_period: 300s
+
+  # --------------------------------------------------
+  # Ollama (perfil llm)
+  # --------------------------------------------------
+  ollama:
+    profiles:
+      - llm
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+
+  # --------------------------------------------------
+  # Frontend Vite dev server (perfil web)
+  # --------------------------------------------------
+  web:
+    profiles:
+      - web
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    environment:
+      # El navegador corre en el host; usa URL completa.
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8000/api/v1}
+      VITE_USE_MOCK: ${VITE_USE_MOCK:-false}
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - web-node-modules:/app/node_modules
+    depends_on:
+      - api
+
+  # --- Pruebas (perfil test) -----------------------------------------------------------------------------------------
+  ia-pruebas:
+    profiles: [ test ]
+    build:
+      context: ./ia-service
+      target: pruebas
+      args: { VARIANTE: cpu }
+    environment: { IA_MODELO: falso, IA_LLM: falso, IA_FILTRO_COMIDA: "no", HF_HUB_OFFLINE: "1" }
+    volumes: [ ./ia-service:/app ]
+    command: sh -c "ruff check --no-cache . && ruff format --check --no-cache . && pytest -q -p no:cacheprovider -m 'not regresion'"
+
+  integracion:
+    profiles: [ test ]
+    build:
+      context: ./backend
+      args: { REQUIREMENTS: dev }
+    image: panda-api:dev
+    environment:
+      <<: *backend-env
+      IA_INTEGRACION_URL: http://ia:8000
+      IA_INTEGRACION_API_KEY: ${PANDA_IA_API_KEY:?Copia .env.example a .env y define PANDA_IA_API_KEY}
+    volumes: [ ./backend:/app ]
+    command: pytest -q -m integracion -p no:cacheprovider
+    depends_on:
+      db: { condition: service_healthy }
+      ia: { condition: service_healthy }
+
+# --------------------------------------------------
+# Volúmenes persistentes
+# --------------------------------------------------
+volumes:
+  pgdata: {}
+  modelos: {}
+  hf-cache: {}
+  ollama: {}
+  web-node-modules: {}

@@ -19,8 +19,10 @@ def health(request):
         checks["storage"] = "degraded"
 
     from panda.estimacion.resiliencia import estado_vision
+    from panda.estimacion.salud_ia import estado_servicio_ia
 
     checks["vision"] = estado_vision()
+    checks["servicio_ia"] = estado_servicio_ia()  # informa; no cambia el status (registro manual, RNF-CF-02)
 
     ok = checks["database"] == "ok"
     return JsonResponse(

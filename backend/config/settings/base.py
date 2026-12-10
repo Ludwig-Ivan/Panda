@@ -8,7 +8,17 @@ from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 env = environ.Env()
-environ.Env.read_env(BASE_DIR / ".env")
+# Carga centralizada (raíz del monorepo) y compatibilidad legacy (backend/.env).
+# La raíz prevalece para evitar conflictos cuando ambos existen.
+_legacy_env = BASE_DIR / ".env"
+_root_env = BASE_DIR.parent / ".env"
+if _legacy_env.exists():
+    environ.Env.read_env(_legacy_env)
+if _root_env.exists():
+    try:
+        environ.Env.read_env(_root_env, overwrite=True)
+    except TypeError:
+        environ.Env.read_env(_root_env)
 
 # --- General -------------------------------------------------------------
 ENV = env("ENV", default="development")
@@ -96,7 +106,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # --- Internacionalización -----------------------------------------------
 LANGUAGE_CODE = "es-mx"
-TIME_ZONE = "UTC"
+TIME_ZONE = "America/Mexico_City"
 USE_I18N = True
 USE_TZ = True
 
@@ -228,6 +238,12 @@ ADMIN_URL = env("ADMIN_URL", default="admin-dev/")
 ADMIN_REQUIERE_OTP = env.bool("ADMIN_REQUIERE_OTP", default=False)
 
 # --- Parámetros del negocio (RNF-MA-04: fuera del código) -----------------
+# django-environ no expande ${PANDA_IA_API_KEY} al leer el .env local (solo lo hace Docker
+# Compose). Si VISION_API_KEY llega vacío o como marcador, reutilizamos la clave compartida.
+_vision_api_key = env("VISION_API_KEY", default="")
+if not _vision_api_key or "${" in _vision_api_key:
+    _vision_api_key = env("PANDA_IA_API_KEY", default="")
+
 PANDA: dict[str, Any] = {  # anotado para que mypy permita settings.PANDA["..."]["..."]
     "CONSENTIMIENTOS_VIGENTES": {
         "privacidad": env("CONSENT_PRIVACIDAD", default="2026-10"),
@@ -260,7 +276,7 @@ PANDA: dict[str, Any] = {  # anotado para que mypy permita settings.PANDA["..."]
         # Alias `fake` o `ia_propia`, o la ruta completa de la clase (panda/estimacion/fabrica.py)
         "PROVIDER": env("VISION_PROVIDER", default="fake"),
         "IA_SERVICE_URL": env("IA_SERVICE_URL", default=""),  # p. ej. http://ia:8000 en la red privada
-        "API_KEY": env("VISION_API_KEY", default=""),  # una de las IA_API_KEYS del servicio de IA
+        "API_KEY": _vision_api_key,  # una de las IA_API_KEYS del servicio de IA
         "PRESUPUESTO_S": 13.0,
         "MIN_RESTANTE_REINTENTO_S": 3.0,
         "REINTENTOS": 1,

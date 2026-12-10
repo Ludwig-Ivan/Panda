@@ -122,6 +122,22 @@ Decisiones de diseño destacadas:
 - **Integridad en la base.** Restricciones `CHECK`, claves foráneas con `ON DELETE` definido y catálogos que se desactivan en lugar de borrarse.
 - **Identificadores no enumerables.** Los datos que expone la API usan UUID.
 El esquema completo, con el SQL de referencia, los índices y la estrategia de migraciones, está en [`docs/DISENO_BASE_DE_DATOS.pdf`](docs/DISENO_BASE_DE_DATOS.pdf).
+
+## Primeros Pasos
+Ejecuta
+```
+git clone -b develop https://github.com/Ludwig-Ivan/Panda.git && cd Panda
+
+cp .env.example .env
+
+sed -i "s/^PANDA_IA_API_KEY=.*/PANDA_IA_API_KEY=$(openssl rand -hex 24)/" .env   # macOS: sed -i ''
+
+echo "UID=$(id -u)" >> .env 
+                                                      # solo Linux
+docker compose up -d --build 
+```
+
+> `.env.example` (raíz) es la plantilla única de variables para backend, IA y frontend. Ver `docs/GUIA_LEVANTAMIENTO.md`.
  
 ## Privacidad y seguridad
  

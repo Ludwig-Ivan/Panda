@@ -9,7 +9,11 @@ from typing import Protocol
 
 from .calorias import redondear
 
-FORMULA_VERSION = "met-neto-v1"
+FORMULA_VERSION = "met-neto-v2"  # v2: K según la edad y MET de adultos mayores (igual que ia-service)
+
+K_ADULTOS = 3.5  # ml O2/kg/min de 1 MET (menores de 60 años)
+K_MAYORES = 2.7  # 1 MET medido en adultos de 60 años o más (Compendio de adultos mayores 2024)
+EDAD_ADULTO_MAYOR = 60
 
 
 class Intensidad(StrEnum):
@@ -39,6 +43,7 @@ class ActividadCatalogo:
     nombre: str
     met: float
     intensidad: Intensidad
+    met_60: float | None = None  # MET del compendio de adultos mayores; None = usar met
 
 
 @dataclass(frozen=True)
@@ -66,6 +71,7 @@ class Recomendacion:
     formula_version: str
     actividades: tuple[ActividadRecomendada, ...]
     mensaje: str
+    edad: int | None = None
 
 
 class _ConSesiones(Protocol):
@@ -73,12 +79,29 @@ class _ConSesiones(Protocol):
     def sesiones(self) -> int: ...  # property: acepta dataclasses frozen
 
 
-def kcal_por_minuto(met: float, peso_kg: float) -> float:
+def es_adulto_mayor(edad: int | None) -> bool:
+    return edad is not None and edad >= EDAD_ADULTO_MAYOR
+
+
+def factor_k(edad: int | None) -> float:
+    """K de la fórmula: 3.5 para menores de 60 años y 2.7 para 60 o más. Sin edad se usa el de adultos."""
+    return K_MAYORES if es_adulto_mayor(edad) else K_ADULTOS
+
+
+def met_para(actividad: ActividadCatalogo, edad: int | None) -> float:
+    """MET que corresponde a la edad: el de adultos mayores si existe y la persona tiene 60 años o más."""
+    if es_adulto_mayor(edad) and actividad.met_60 is not None:
+        return actividad.met_60
+    return actividad.met
+
+
+def kcal_por_minuto(met: float, peso_kg: float, edad: int | None = None) -> float:
+    """kcal/min = (MET − 1) × K × peso / 200 (MET neto, misma fórmula que ia-service/app/actividad/calculo.py)."""
     if met <= 1:
         raise ValueError("El MET debe ser mayor que 1 para el cálculo neto")
     if peso_kg <= 0:
         raise ValueError("El peso debe ser positivo")
-    return (met - 1) * 3.5 * peso_kg / 200
+    return (met - 1) * factor_k(edad) * peso_kg / 200
 
 
 def _multiplo_de_5(minutos: float) -> int:
@@ -121,6 +144,7 @@ def recomendar(
     catalogo: Iterable[ActividadCatalogo],
     preferidas: set[int],
     p: ParametrosRecomendacion | None = None,
+    edad: int | None = None,
 ) -> Recomendacion:
     if p is None:
         p = ParametrosRecomendacion()
@@ -128,12 +152,15 @@ def recomendar(
     actividades: list[ActividadRecomendada] = []
     if kcal_objetivo > 0:
         permitidas = INTENSIDADES_PERMITIDAS[nivel]
+        # Primero las favoritas; después, las que gastan más kcal por minuto.
+        # Así no se ofrecen duraciones desproporcionadas cuando existe una opción
+        # igual de válida (la intensidad ya está limitada por el nivel del perfil).
         candidatas = sorted(
             (a for a in catalogo if a.intensidad in permitidas),
-            key=lambda a: (a.id not in preferidas, a.met, a.nombre),
+            key=lambda a: (a.id not in preferidas, -met_para(a, edad), a.nombre),
         )
         for actividad in candidatas:
-            kpm = kcal_por_minuto(actividad.met, peso_kg)
+            kpm = kcal_por_minuto(met_para(actividad, edad), peso_kg, edad)
             plan = planificar(kcal_objetivo, kpm, p)
             if plan is None:
                 continue
@@ -145,4 +172,6 @@ def recomendar(
             )
             if len(actividades) == p.max_actividades:
                 break
-    return Recomendacion(kcal_objetivo, peso_kg, FORMULA_VERSION, tuple(actividades), mensaje_para(actividades, p))
+    return Recomendacion(
+        kcal_objetivo, peso_kg, FORMULA_VERSION, tuple(actividades), mensaje_para(actividades, p), edad
+    )

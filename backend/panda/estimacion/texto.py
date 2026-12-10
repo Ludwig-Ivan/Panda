@@ -14,12 +14,14 @@ from django.db import transaction
 from django.utils import timezone
 
 from panda.comidas.models import Comida, ComidaItem, EstadoComida, FuenteKcal, OrigenComida, OrigenItem
+from panda.comun.errores import ErrorValidacion
 from panda.dominio.calorias import EntradaItem, calcular_item, totalizar
 from panda.dominio.calorias import FuenteKcal as FuenteDominio
 
 CONFIANZA_INDICADA = 0.90
 CONFIANZA_ESTIMADA = 0.60
 GRAMOS_MIN, GRAMOS_MAX = 1.0, 2000.0  # ck_comida_items_porcion
+KCAL_MAX_COMIDA = 5000  # ck_comidas_kcal: una comida no puede pasar de 5000 kcal
 
 
 def crear_comida_desde_texto(usuario, resultado: dict[str, Any], consumida_at=None) -> Comida:
@@ -33,6 +35,12 @@ def crear_comida_desde_texto(usuario, resultado: dict[str, Any], consumida_at=No
         )
         items.append((a, gramos, kcal_100g, confianza, calculado))
     total = totalizar(c for *_, c in items)
+    if total.total > KCAL_MAX_COMIDA:  # sin esto el CHECK de la BD respondería 500 (T-263)
+        raise ErrorValidacion(
+            "La descripción suma más de 5000 kcal. Regístrala en varias comidas.",
+            details=[{"field": "texto", "issue": "kcal_fuera_de_rango", "kcal": total.total}],
+            status_code=422,
+        )
 
     with transaction.atomic():
         comida = Comida.objects.create(

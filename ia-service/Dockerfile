@@ -14,16 +14,17 @@ RUN pip install --no-cache-dir "torch==2.15.0" "torchvision==0.29.2"
 
 FROM base-${VARIANTE} AS final
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    HF_HUB_OFFLINE=1 \
-    TRANSFORMERS_OFFLINE=1 \
-    IA_MODELO_DIR=/modelos \
-    LOG_FORMATO=json
+  PYTHONUNBUFFERED=1 \
+  PIP_NO_CACHE_DIR=1 \
+  PIP_DISABLE_PIP_VERSION_CHECK=1 \
+  HF_HUB_OFFLINE=1 \
+  TRANSFORMERS_OFFLINE=1 \
+  IA_MODELO_DIR=/modelos \
+  LOG_FORMATO=json
 
 WORKDIR /app
-RUN useradd --create-home --uid 1000 ia && mkdir -p /modelos && chown ia /modelos
+RUN useradd --create-home --uid 1000 ia && mkdir -p /modelos /home/ia/.cache/huggingface \
+  && chown -R ia /modelos /home/ia/.cache   # los volúmenes nombrados heredan este dueño
 
 COPY requirements/ requirements/
 RUN pip install -r requirements/vision.txt
@@ -40,3 +41,13 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=120s \
 # --no-access-log: el access log de uvicorn imprime la query string; el middleware de observabilidad registra la
 # plantilla de la ruta sin datos personales (T-228).
 CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+
+# Etapa de pruebas (docker compose --profile test run --rm ia-pruebas). El código y tests/ llegan por volumen porque
+# .dockerignore los excluye de la imagen de producción.
+FROM final AS pruebas
+USER root
+RUN pip install "pytest>=8" "ruff>=0.7"
+USER ia
+CMD ["pytest", "-q", "-m", "not regresion"]
+
+FROM final AS servicio

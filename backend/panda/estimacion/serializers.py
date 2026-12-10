@@ -54,10 +54,35 @@ class FuenteAlimentoSerializer(serializers.Serializer):
     porcion = serializers.CharField(help_text="indicada o estimada")
 
 
+class AlimentoTextoSerializer(serializers.Serializer):
+    """Lo que el agente entendió de cada alimento y sus nutrientes ya calculados por la fuente."""
+
+    platillo = serializers.CharField(help_text="Cómo lo escribió la persona")
+    ingrediente = serializers.CharField()
+    gramos = serializers.FloatField()
+    porcion = serializers.CharField(help_text="indicada o estimada")
+    coincidencia = serializers.CharField(help_text="Nombre del alimento en la base de composición")
+    fuente = serializers.CharField(help_text='"BAM" o "USDA <tipo> #<fdcId>"')
+    kcal = serializers.FloatField()
+    proteina = serializers.FloatField()
+    grasa = serializers.FloatField()
+    carbohidrato = serializers.FloatField()
+
+
+class TotalesTextoSerializer(serializers.Serializer):
+    calorias = serializers.FloatField()
+    masa = serializers.FloatField()
+    grasa = serializers.FloatField()
+    carbohidrato = serializers.FloatField()
+    proteina = serializers.FloatField()
+
+
 class ComidaTextoSerializer(serializers.Serializer):
     """Solo para documentar POST /comidas/texto en OpenAPI."""
 
     comida = ComidaSerializer()
+    alimentos = AlimentoTextoSerializer(many=True)
+    totales = TotalesTextoSerializer()
     fuentes = FuenteAlimentoSerializer(many=True)
     no_encontrados = NoEncontradoSerializer(many=True)
     avisos = serializers.ListField(child=serializers.CharField())

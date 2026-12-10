@@ -12,7 +12,12 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="IA_", env_file=".env", extra="ignore")
+    # Centralizado: ../.env (raíz). Legacy: .env local de ia-service.
+    model_config = SettingsConfigDict(
+        env_prefix="IA_",
+        env_file=(".env", "../.env"),
+        extra="ignore",
+    )
 
     # Seguridad (T-206)
     api_keys: Annotated[list[str], NoDecode] = Field(default_factory=list)
@@ -50,6 +55,9 @@ class Settings(BaseSettings):
     llm_url: str = "http://localhost:11434/v1"
     llm_api_key: str | None = None
     llm_timeout_s: float = 60.0
+    # Para modelos de razonamiento (p. ej. Nemotron via OpenRouter): false desactiva razonamiento y evita
+    # respuestas vacias/consumo de tokens en thinking. None = no enviar el parametro.
+    llm_razonamiento: bool | None = None
 
     # Fuentes nutrimentales (T-215, T-217)
     bam_path: Path | None = RAIZ / "data" / "BAM.xlsx"
@@ -69,6 +77,13 @@ class Settings(BaseSettings):
     @classmethod
     def _sha_en_minusculas(cls, valor):
         return valor.strip().lower() if valor else valor
+
+    @field_validator("llm_razonamiento", mode="before")
+    @classmethod
+    def _razonamiento_vacio(cls, valor):
+        if isinstance(valor, str) and valor.strip() == "":
+            return None
+        return valor
 
 
 @lru_cache

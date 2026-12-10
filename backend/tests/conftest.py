@@ -16,7 +16,7 @@ PASSWORD = "Panda2026segura"
 
 
 @pytest.fixture(autouse=True)
-def _aislar_estado():
+def _aislar_estado(db):
     cache.clear()
     caches["local"].clear()
     reiniciar_breaker()
