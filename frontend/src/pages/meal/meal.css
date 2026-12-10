@@ -88,6 +88,127 @@
   color: #7a6a60;
 }
 
+/* ===== Describir con IA ===== */
+.ai-form { display: flex; flex-direction: column; gap: 12px; }
+.ai-form > * + * { margin-top: 0; }
+.ai-form label { font-weight: 600; font-size: .95rem; }
+.ai-form textarea {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  padding: 14px 16px;
+  font: inherit;
+  color: #1a1412;
+  background: #fff;
+  border: 1px solid #f0e2d6;
+  border-radius: 14px;
+}
+.ai-form textarea:focus { outline: 2px solid #e8590c; outline-offset: 1px; }
+
+.examples { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font: inherit;
+  font-size: .8rem;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px dashed #e8590c;
+  background: #fff7f0;
+  color: #b34708;
+  cursor: pointer;
+  text-align: left;
+}
+.chip:hover { background: #ffe9d9; }
+.chip:disabled { opacity: .55; cursor: wait; }
+
+.ai-wait { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ai-wait .hint { flex-basis: 100%; margin: 0; }
+.dot {
+  width: 9px; height: 9px; border-radius: 50%; background: #e8590c;
+  animation: ai-pulse 1s infinite ease-in-out;
+}
+.dot:nth-child(2) { animation-delay: .15s; }
+.dot:nth-child(3) { animation-delay: .3s; }
+@keyframes ai-pulse {
+  0%, 100% { opacity: .25; transform: scale(.85); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+.ai-result { display: flex; flex-direction: column; gap: 14px; }
+.ai-result > * + * { margin-top: 0; }
+.ai-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ai-head h2 { margin: 2px 0 0; font-size: 1.15rem; }
+.ai-head small { color: #7a6a60; }
+.ai-total { text-align: right; }
+.ai-total b { display: block; font-size: 2rem; line-height: 1; color: #e8590c; }
+.ai-total span { font-size: .75rem; color: #7a6a60; }
+
+.ai-macros { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
+.ai-macros li {
+  flex: 1 1 90px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  background: #fffaf5;
+  border: 1px solid #f0e2d6;
+  border-radius: 12px;
+}
+.ai-macros small { color: #7a6a60; font-size: .72rem; }
+.ai-macros b { font-size: 1rem; }
+
+.ai-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ai-list > li {
+  padding: 12px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  border-bottom: 1px solid #f0e2d6;
+}
+.ai-list > li:last-child { border-bottom: 0; }
+.ai-food { flex: 1 1 60%; display: flex; flex-direction: column; gap: 2px; }
+.ai-food small { color: #7a6a60; font-size: .78rem; }
+.ai-kcal { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.ai-kcal > b { color: #e8590c; }
+.badge {
+  font-size: .68rem;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff0e5;
+  color: #b34708;
+  border: 1px solid #f0d2b8;
+}
+.ai-match { flex-basis: 100%; margin: 0; font-size: .76rem; color: #7a6a60; }
+.ai-match em { font-style: normal; font-weight: 600; color: #4a3a30; }
+
+.warn.box { background: #fff8e1; color: #7a5200; border: 1px solid #f3e0a8; }
+.warn.box ul { margin: 6px 0 0; padding-left: 18px; }
+
+.ai-avisos { margin: 0; padding-left: 18px; color: #7a6a60; font-size: .8rem; display: flex; flex-direction: column; gap: 4px; }
+
+.row-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.row-btns .btn { flex: 1 1 160px; margin-top: 0; }
+
+/* Agregar alimento manualmente dentro de la revisión */
+.manual-add { margin-top: 8px; padding-top: 12px; border-top: 1px dashed #f0e2d6; }
+.manual-add summary { cursor: pointer; color: #b34708; font-weight: 600; font-size: .9rem; }
+.manual-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.manual-form label { display: flex; flex-direction: column; gap: 6px; font-size: .82rem; color: #7a6a60; }
+.manual-form input {
+  width: 100%;
+  padding: 10px 14px;
+  font: inherit;
+  color: #1a1412;
+  background: #fff;
+  border: 1px solid #f0e2d6;
+  border-radius: 12px;
+}
+.manual-form input:focus { outline: 2px solid #e8590c; outline-offset: 1px; }
+.manual-row { display: flex; gap: 12px; }
+.manual-row label { flex: 1; }
+.manual-form .btn { align-self: flex-start; }
+
 /* ===== Tu comida: alimentos agregados ===== */
 .card ul:has(input) {
   list-style: none;

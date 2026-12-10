@@ -37,14 +37,12 @@ export default function Revision() {
   return (
     <main className="page">
       <header>
-        <h1>{origen === 'foto' ? 'Revisa lo que detectamos' : 'Tu comida'}</h1>
-        <p className="hint">Son estimaciones. Ajusta las porciones o agrega lo que falte.</p>
+        <h1>{origen === 'foto' ? 'Revisa lo que detectamos' : origen === 'texto' ? 'Revisa tu estimación' : 'Tu comida'}</h1>
+        <p className="hint">Son estimaciones. Ajusta las porciones, agrega lo que falte o quita lo que sobre.</p>
       </header>
 
       <div className="review">
         <section className="card">
-          {fotoUrl && <img className="thumb-l" src={fotoUrl} alt="Foto de tu comida" />}
-          <input placeholder="Ej. Tostada con aguacate y huevo poche" aria-label="Buscar alimento" />
           <ul className="items">
             {items.map((x) => {
               const c = calc(x)
@@ -52,7 +50,6 @@ export default function Revision() {
                 <li key={x.id}>
                   <div className="it-main">
                     <b>{x.nombre}</b>
-                    {x.origen === 'ia' && x.confianza < 0.6 && <small className="warn">Poca confianza: revisa este alimento</small>}
                     <label className="it-g">Porción (g)
                       <input type="number" inputMode="numeric" min="1" max="2000" value={x.porcion_g} onChange={(e) => setPorcion(x.id, e.target.value)} aria-label={`Porción de ${x.nombre} en gramos`} />
                     </label>
@@ -65,7 +62,25 @@ export default function Revision() {
               )
             })}
           </ul>
-          <Link className="btn full">Buscar alimento en el catálogo</Link>
+
+          <details className="manual-add">
+            <summary>Agregar un alimento manualmente</summary>
+            <form className="manual-form" onSubmit={addItem} noValidate>
+              <label>Nombre
+                <input value={add.nombre} onChange={(e) => setAdd((p) => ({ ...p, nombre: e.target.value }))} placeholder="Ej. Yogur natural" />
+              </label>
+              <div className="manual-row">
+                <label>Porción (g)
+                  <input type="number" inputMode="numeric" min="1" max="2000" value={add.porcion_g} onChange={(e) => setAdd((p) => ({ ...p, porcion_g: e.target.value }))} />
+                </label>
+                <label>kcal por 100 g
+                  <input type="number" inputMode="numeric" min="0" max="900" value={add.kcal_100g} onChange={(e) => setAdd((p) => ({ ...p, kcal_100g: e.target.value }))} />
+                </label>
+              </div>
+              {addErr && <p className="err box" role="alert">{addErr}</p>}
+              <button type="submit" className="btn">Agregar</button>
+            </form>
+          </details>
         </section>
 
         <aside className="card total">

@@ -71,9 +71,11 @@
   font-size: .92rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 .msg.bot {
   align-self: flex-start;
+  color: #29221e;
   background: #fff;
   border: 1px solid #f0e2d6;
   border-bottom-left-radius: 4px;

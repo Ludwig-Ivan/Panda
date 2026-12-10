@@ -4,23 +4,16 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useMealDraft, calc, totals } from '../../context/MealDraft.jsx'
 import { mealsApi } from '../../lib/mealsApi.js'
 
-const localNow = () => {
-  const d = new Date()
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-}
-
 export default function Confirmar() {
   const nav = useNavigate()
   const {
     origen,
     comidaId,
-    fotoUrl,
     items,
     deletedItemIds,
     reset,
   } = useMealDraft()
 
-  const [when, setWhen] = useState(localNow)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const t = totals(items)
@@ -30,8 +23,6 @@ export default function Confirmar() {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function confirm() {
-    if (!when) return setErr('Indica cuándo la comiste.')
-
     setBusy(true)
     setErr('')
 
@@ -39,7 +30,7 @@ export default function Confirmar() {
       const r = await mealsApi.save({
         comidaId,
         origen,
-        consumidaAt: new Date(when).toISOString(),
+        consumidaAt: new Date().toISOString(),
         items,
         deletedItemIds,
       })
@@ -62,8 +53,6 @@ export default function Confirmar() {
       </header>
 
       <section className="card form-card">
-        {fotoUrl && <img className="thumb-l" src={fotoUrl} alt="Foto de tu comida" />}
-
         <ul className="recap">
           {items.map((x) => (
             <li key={x.id}>
@@ -81,16 +70,6 @@ export default function Confirmar() {
         {t.min !== t.max && (
           <small className="hint">Rango estimado: {t.min} a {t.max} kcal</small>
         )}
-
-        <label>
-          ¿Cuándo la comiste?
-          <input
-            type="datetime-local"
-            value={when}
-            max={localNow()}
-            onChange={(e) => setWhen(e.target.value)}
-          />
-        </label>
 
         {err && <p className="err box" role="alert">{err}</p>}
 

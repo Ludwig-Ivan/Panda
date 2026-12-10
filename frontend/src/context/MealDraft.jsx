@@ -115,6 +115,11 @@ const setItems = useCallback((nextItems) => {
   })
 }, [])
 
+  // Corrige el origen cuando se entra directo a una pantalla (sin pasar por Registrar).
+  const setOrigen = useCallback((origen) => {
+    setD((p) => ({ ...p, origen }))
+  }, [])
+
   // Una comida nueva tiene sus propios elementos y eliminaciones.
   const setComidaId = useCallback((comidaId) => {
     setD((p) => ({
@@ -126,8 +131,8 @@ const setItems = useCallback((nextItems) => {
   }, [])
 
   const value = useMemo(
-    () => ({ ...d, reset, setFoto, setItems, setComidaId }),
-    [d, reset, setFoto, setItems, setComidaId],
+    () => ({ ...d, reset, setFoto, setItems, setComidaId, setOrigen }),
+    [d, reset, setFoto, setItems, setComidaId, setOrigen],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

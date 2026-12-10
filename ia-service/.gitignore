@@ -1,5 +1,7 @@
 .cache/
 .modelos/
+modelos/
+*.pt
 data/BAM.xlsx
 deploy/.env.*
 .venv

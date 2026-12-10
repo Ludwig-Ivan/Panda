@@ -98,24 +98,134 @@ class LLMTransformers:
 
 
 # --- Modelo falso -------------------------------------------------------------------------------------------------
+# El modelo falso no razona: parte la descripción en alimentos y, si no hay gramos explícitos, usa una
+# porción típica. Sirve para desarrollo y pruebas sin GPU; el modelo real (Qwen) hace la extracción de verdad.
+_NUMEROS = {
+    "un": 1,
+    "una": 1,
+    "uno": 1,
+    "dos": 2,
+    "tres": 3,
+    "cuatro": 4,
+    "cinco": 5,
+    "seis": 6,
+    "siete": 7,
+    "ocho": 8,
+    "nueve": 9,
+    "diez": 10,
+    "once": 11,
+    "doce": 12,
+    "quince": 15,
+}
+_SEPARADOR = re.compile(r"\s*(?:,|;|\+| y | más | and )\s*", flags=re.I)
+_EXPLICITO = re.compile(r"(\d+(?:[.,]\d+)?)\s*(g|gr|gramos|ml|mililitros)\b\s*(?:de\s+)?(.+)", flags=re.I)
 _CANTIDAD = re.compile(
-    r"(\d+(?:[.,]\d+)?)\s*(g|gr|gramos|ml|mililitros)\s+(?:de\s+)?([^,;.]+?)(?=\s+(?:y|con)\s+\d|[,;.]|$)",
+    r"(\d+(?:[.,]\d+)?|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince)\s+"
+    r"(?:de\s+)?(.+)",
     flags=re.I,
 )
+_MEDIDA = re.compile(
+    r"^(?:el|la|los|las)?\s*"
+    r"(vaso|plato|taza|pieza|rebanada|porci[oó]n|pocillo|taz[oó]n|copa|botella|lata|orden|agua)\s+"
+    r"(?:de\s+)?",
+    flags=re.I,
+)
+# Gramos de una porción casera cuando la persona dice «un vaso», «un plato»…
+_GRAMOS_MEDIDA = {
+    "vaso": 250,
+    "plato": 400,
+    "taza": 250,
+    "pieza": 150,
+    "rebanada": 40,
+    "porción": 150,
+    "porcion": 150,
+    "pocillo": 250,
+    "tazón": 350,
+    "tazon": 350,
+    "copa": 150,
+    "botella": 600,
+    "lata": 355,
+    "orden": 200,
+    "agua": 300,
+}
+_GRAMOS_POR_TIPO = (
+    (re.compile(r"taco", re.I), 120),
+    (re.compile(r"burrito|torta|tamal|tlayuda", re.I), 200),
+    (re.compile(r"quesadilla|enchilada", re.I), 150),
+    (re.compile(r"tortilla", re.I), 30),
+    (re.compile(r"huevo", re.I), 50),
+    (re.compile(r"refresco|coca|soda|jugo|licuado|leche|agua|caf[eé]|bebida", re.I), 355),
+    (re.compile(r"manzana|pl[aá]tano|naranja|mango|pera|durazno|fruta", re.I), 150),
+    (re.compile(r"pan|bolillo|tostada", re.I), 50),
+    (re.compile(r"arroz|pasta|frijol|lenteja|garbanzo", re.I), 150),
+)
+_GRAMOS_DEFECTO = 100
+
+
+def _gramos_tipicos(nombre: str) -> float:
+    for patron, gramos in _GRAMOS_POR_TIPO:
+        if patron.search(nombre):
+            return float(gramos)
+    return float(_GRAMOS_DEFECTO)
+
+
+def _separar_medida(nombre: str) -> tuple[float | None, str]:
+    """Separa «plato de pozole» en (gramos de un plato, «pozole»)."""
+    limpio = nombre.strip(" .")
+    encontrada = _MEDIDA.match(limpio)
+    if not encontrada:
+        return None, limpio
+    return _GRAMOS_MEDIDA.get(encontrada.group(1).lower()), limpio[encontrada.end() :].strip(" .")
 
 
 def _extraccion_falsa(texto: str) -> str:
-    """Reconoce «150 g de arroz» o «250 ml de jugo»: suficiente para desarrollo y pruebas sin GPU."""
+    """Reconoce «150 g de arroz» o «2 tacos de pollo y una cocacola»: suficiente para desarrollo y pruebas sin GPU."""
     alimentos = []
-    for cantidad, _unidad, nombre in _CANTIDAD.findall(texto):
-        nombre = nombre.strip()
+    for trozo in _SEPARADOR.split(texto):
+        trozo = trozo.strip(" .")
+        if not trozo:
+            continue
+        explicito = _EXPLICITO.fullmatch(trozo)
+        if explicito:
+            cantidad, unidad, nombre = explicito.groups()
+            _, nombre = _separar_medida(nombre)
+            if not nombre:
+                continue
+            alimentos.append(
+                {
+                    "platillo": f"{cantidad} {unidad} de {nombre}",
+                    "ingrediente": nombre,
+                    "ingrediente_en": nombre,
+                    "gramos": float(cantidad.replace(",", ".")),
+                    "gramos_estimados": False,
+                }
+            )
+            continue
+        con_cantidad = _CANTIDAD.fullmatch(trozo)
+        if con_cantidad:
+            cantidad, nombre = con_cantidad.groups()
+            gramos_medida, nombre = _separar_medida(nombre)
+            if not nombre:
+                continue
+            n = float(cantidad.replace(",", ".")) if cantidad[0].isdigit() else _NUMEROS[cantidad.lower()]
+            gramos = n * (gramos_medida or _gramos_tipicos(nombre))
+        else:
+            gramos_medida, nombre = _separar_medida(trozo)
+            if not nombre:
+                continue
+            # Sin cantidad ni medida expl?cita solo aceptamos nombres que parezcan alimento
+            # (evita convertir saludos/frases en "alimentos" y romper TEXT_NOT_UNDERSTOOD).
+            parece_alimento = gramos_medida is not None or any(p.search(nombre) for p, _ in _GRAMOS_POR_TIPO)
+            if not parece_alimento:
+                continue
+            gramos = gramos_medida or _gramos_tipicos(nombre)
         alimentos.append(
             {
-                "platillo": f"{cantidad} {_unidad} de {nombre}",
+                "platillo": trozo,
                 "ingrediente": nombre,
                 "ingrediente_en": nombre,
-                "gramos": float(cantidad.replace(",", ".")),
-                "gramos_estimados": False,
+                "gramos": gramos,
+                "gramos_estimados": True,
             }
         )
     return json.dumps({"alimentos": alimentos}, ensure_ascii=False)
