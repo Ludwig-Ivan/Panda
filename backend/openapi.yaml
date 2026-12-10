@@ -794,6 +794,51 @@ components:
       - kcal100g
       - nombre
       - porcionTipicaG
+    AlimentoTexto:
+      type: object
+      description: Lo que el agente entendió de cada alimento y sus nutrientes ya
+        calculados por la fuente.
+      properties:
+        platillo:
+          type: string
+          description: Cómo lo escribió la persona
+        ingrediente:
+          type: string
+        gramos:
+          type: number
+          format: double
+        porcion:
+          type: string
+          description: indicada o estimada
+        coincidencia:
+          type: string
+          description: Nombre del alimento en la base de composición
+        fuente:
+          type: string
+          description: '"BAM" o "USDA <tipo> #<fdcId>"'
+        kcal:
+          type: number
+          format: double
+        proteina:
+          type: number
+          format: double
+        grasa:
+          type: number
+          format: double
+        carbohidrato:
+          type: number
+          format: double
+      required:
+      - carbohidrato
+      - coincidencia
+      - fuente
+      - gramos
+      - grasa
+      - ingrediente
+      - kcal
+      - platillo
+      - porcion
+      - proteina
     CalculoActividadEntradaRequest:
       type: object
       properties:
@@ -1076,6 +1121,12 @@ components:
       properties:
         comida:
           $ref: '#/components/schemas/ComidaDesdeTexto'
+        alimentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlimentoTexto'
+        totales:
+          $ref: '#/components/schemas/TotalesTexto'
         fuentes:
           type: array
           items:
@@ -1089,10 +1140,12 @@ components:
           items:
             type: string
       required:
+      - alimentos
       - avisos
       - comida
       - fuentes
       - noEncontrados
+      - totales
     ConsentimientoAceptado:
       type: object
       properties:
@@ -1621,6 +1674,30 @@ components:
         * `agregar` - Agregar
         * `editar` - Editar
         * `eliminar` - Eliminar
+    TotalesTexto:
+      type: object
+      properties:
+        calorias:
+          type: number
+          format: double
+        masa:
+          type: number
+          format: double
+        grasa:
+          type: number
+          format: double
+        carbohidrato:
+          type: number
+          format: double
+        proteina:
+          type: number
+          format: double
+      required:
+      - calorias
+      - carbohidrato
+      - grasa
+      - masa
+      - proteina
     TurnoRequest:
       type: object
       properties:
