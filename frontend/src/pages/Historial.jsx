@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mealsApi } from '../lib/mealsApi.js'
 
@@ -31,23 +31,23 @@ export default function Historial() {
 
   return (
     <main className="page">
-      <header><h1>Historial</h1><p className="hint">Tus comidas confirmadas, de la más reciente a la más antigua.</p></header>
-      {state === 'loading' && <p className="hint" role="status">Cargando…</p>}
+      <header><h1>Historial</h1><p className="hint">Tus comidas confirmadas, de la mÃ¡s reciente a la mÃ¡s antigua.</p></header>
+      {state === 'loading' && <p className="hint" role="status">Cargandoâ€¦</p>}
       {state === 'error' && <p className="err box" role="alert">No pudimos cargar tu historial.</p>}
       {state === 'ok' && list.length === 0 && (
-        <section className="card"><p className="hint">Aún no hay comidas guardadas.</p><Link className="btn p" to="/comidas/nueva">Registrar mi primera comida</Link></section>
+        <section className="card"><p className="hint">AÃºn no hay comidas guardadas.</p><Link className="btn p" to="/comidas/nueva">Registrar mi primera comida</Link></section>
       )}
       {[...groups.values()].map((g) => (
         <section className="card day" key={g.label}>
           <h2 style={{ textTransform: 'capitalize' }}>{g.label}<span>{g.items.reduce((a, c) => a + c.kcal, 0)} kcal</span></h2>
           <ul className="meals">
             {g.items.map((c) => (
-              <li key={c.id}><Link className="meal-row" to={`/comidas/${c.id}`}><time>{c.hora}</time><span>{c.nombre}</span><b>{c.kcal} kcal</b></Link></li>
+              <li key={c.id}><Link className="meal-row" to={`/comidas/${c.id}`}><span>{c.nombre}</span><b>{c.kcal} kcal</b></Link></li>
             ))}
           </ul>
         </section>
       ))}
-      {next && <button type="button" className="btn" disabled={more} onClick={() => { setMore(true); load(next) }}>{more ? 'Cargando…' : 'Cargar más'}</button>}
+      {next && <button type="button" className="btn" disabled={more} onClick={() => { setMore(true); load(next) }}>{more ? 'Cargandoâ€¦' : 'Cargar mÃ¡s'}</button>}
     </main>
   )
 }
