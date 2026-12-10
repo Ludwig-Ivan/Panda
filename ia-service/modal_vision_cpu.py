@@ -1,4 +1,4 @@
-﻿import modal
+import modal
 
 app = modal.App("panda-ia-vision-cpu")
 modelos = modal.Volume.from_name("panda-modelos", create_if_missing=True)
