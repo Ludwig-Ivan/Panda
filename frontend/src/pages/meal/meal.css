@@ -4,7 +4,7 @@
 .page h1 { margin: 0; font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 700; letter-spacing: -0.02em; }
 .hint { margin: 6px 0 0; color: #7a6a60; }
 
-.card { background: #fffaf5; border: 1px solid #f0e2d6; border-radius: 20px; padding: 20px 22px; }
+.card {border: 1px solid #f0e2d6; border-radius: 20px; padding: 20px 22px; }
 
 /* ===== Registrar: opciones ===== */
 .choice { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
