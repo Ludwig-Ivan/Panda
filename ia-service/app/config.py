@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     llm_url: str = "http://localhost:11434/v1"
     llm_api_key: str | None = None
     llm_timeout_s: float = 60.0
+    # Para modelos de razonamiento (p. ej. Nemotron via OpenRouter): false desactiva razonamiento y evita
+    # respuestas vacias/consumo de tokens en thinking. None = no enviar el parametro.
+    llm_razonamiento: bool | None = None
 
     # Fuentes nutrimentales (T-215, T-217)
     bam_path: Path | None = RAIZ / "data" / "BAM.xlsx"

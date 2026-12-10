@@ -72,7 +72,13 @@ def _fabrica_llm(settings: Settings):
     from .llm import LLMFalso, LLMOpenAI, LLMTransformers
 
     if settings.llm == "openai":
-        return lambda: LLMOpenAI(settings.llm_url, settings.llm_modelo, settings.llm_api_key, settings.llm_timeout_s)
+        return lambda: LLMOpenAI(
+            settings.llm_url,
+            settings.llm_modelo,
+            settings.llm_api_key,
+            settings.llm_timeout_s,
+            razonamiento=settings.llm_razonamiento,
+        )
     if settings.llm == "transformers":
         return _en_serie(lambda: LLMTransformers(settings.llm_modelo, settings.dispositivo))
     return LLMFalso

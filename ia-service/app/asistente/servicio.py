@@ -56,7 +56,7 @@ def describir_contexto(contexto: Contexto) -> str:
 
 
 def esta_en_tema(llm: ClienteLLM, mensaje: str) -> bool:
-    datos = extraer_json(llm.completar(SISTEMA_CLASIFICAR, f"Pregunta: {mensaje}\nJSON:", max_tokens=20))
+    datos = extraer_json(llm.completar(SISTEMA_CLASIFICAR, f"Pregunta: {mensaje}\nJSON:", max_tokens=80))
     return isinstance(datos, dict) and datos.get("en_tema") is True
 
 
