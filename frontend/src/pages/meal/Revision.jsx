@@ -44,7 +44,7 @@ export default function Revision() {
       <div className="review">
         <section className="card">
           {fotoUrl && <img className="thumb-l" src={fotoUrl} alt="Foto de tu comida" />}
-          {items.length === 0 && <p className="hint">Todavía no hay alimentos. Búscalos en el catálogo.</p>}
+          <input placeholder="Ej. Tostada con aguacate y huevo poche" aria-label="Buscar alimento" />
           <ul className="items">
             {items.map((x) => {
               const c = calc(x)
@@ -65,20 +65,7 @@ export default function Revision() {
               )
             })}
           </ul>
-          <Link className="btn full" to="/comidas/nueva/buscar">Buscar alimento en el catálogo</Link>
-
-          <details className="manual">
-            <summary>¿No lo encuentras? Agrégalo manualmente</summary>
-            <form className="add" onSubmit={addItem} noValidate>
-              <div className="add-grid">
-                <label>Nombre<input value={add.nombre} onChange={(e) => setAdd({ ...add, nombre: e.target.value })} /></label>
-                <label>Porción (g)<input type="number" inputMode="numeric" value={add.porcion_g} onChange={(e) => setAdd({ ...add, porcion_g: e.target.value })} /></label>
-                <label>kcal por 100 g<input type="number" inputMode="numeric" value={add.kcal_100g} onChange={(e) => setAdd({ ...add, kcal_100g: e.target.value })} /></label>
-              </div>
-              {addErr && <small className="err" role="alert">{addErr}</small>}
-              <button className="btn">Agregar</button>
-            </form>
-          </details>
+          <Link className="btn full">Buscar alimento en el catálogo</Link>
         </section>
 
         <aside className="card total">

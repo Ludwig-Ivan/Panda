@@ -19,6 +19,10 @@ import uuid
 import httpx
 from PIL import Image
 
+# Windows consola (cp1252) no imprime flechas/unicode por defecto.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 API = os.environ.get("PANDA_API_URL", "http://localhost:8000").rstrip("/")
 IA = os.environ.get("IA_URL", "http://localhost:8100").rstrip("/")
 DEMO = {"email": "demo@panda.local", "password": "Panda2026demo"}  # crear_usuario_demo (solo DEBUG)

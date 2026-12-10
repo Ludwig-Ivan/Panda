@@ -47,7 +47,13 @@ def catalogo_actividades() -> list[ActividadCatalogo]:
     datos = cache.get(CLAVE_ACTIVIDADES)
     if datos is None:
         datos = [
-            ActividadCatalogo(a.id, a.nombre, float(a.met), Intensidad(a.intensidad))
+            ActividadCatalogo(
+                a.id,
+                a.nombre,
+                float(a.met),
+                Intensidad(a.intensidad),
+                float(a.met_60) if a.met_60 is not None else None,
+            )
             for a in Actividad.objects.filter(activo=True)
         ]
         cache.set(CLAVE_ACTIVIDADES, datos, 600)

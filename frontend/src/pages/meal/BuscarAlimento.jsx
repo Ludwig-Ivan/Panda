@@ -35,7 +35,6 @@ export default function BuscarAlimento() {
     <main className="page narrow">
       <header><h1>{reemplazar ? 'Reemplazar alimento' : 'Buscar alimento'}</h1><p className="hint">Escribe al menos 2 letras. Puedes buscar por nombre o sinónimo.</p></header>
       <div className="search">
-        <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ej. pollo, tortilla, aguacate" aria-label="Buscar alimento" />
         {state === 'loading' && <p className="hint" role="status">Buscando…</p>}
         {state === 'error' && <p className="err box" role="alert">No pudimos buscar ahora. Inténtalo de nuevo.</p>}
         {res && res.length === 0 && state === 'idle' && <p className="hint">Sin resultados para «{q}». Puedes agregarlo manualmente desde la revisión.</p>}
