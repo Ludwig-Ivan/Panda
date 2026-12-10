@@ -22,10 +22,6 @@ def test_carga_idempotente_y_el_curado_gana(tmp_path):
     assert Actividad.objects.count() == 1
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=("T-138: Se pospone intencionalmente completar el catálogo hasta alcanzar el mínimo de 50 alimentos."),
-)
 def test_los_csv_del_repositorio_cumplen_las_restricciones():
     call_command("cargar_catalogos")  # falla con IntegrityError si un MET no cuadra con su intensidad
     assert Alimento.objects.count() >= 50, "T-138: el catálogo debe tener al menos 50 alimentos"
@@ -50,5 +46,6 @@ def test_el_csv_de_actividades_del_repositorio_es_valido():
     from django.conf import settings
 
     call_command("cargar_catalogos", dir=str(settings.BASE_DIR / "data"))
-    assert Actividad.objects.filter(activo=True).count() == 6
-    assert not Actividad.objects.filter(activo=True, met_60__isnull=True).exists()
+    activas = Actividad.objects.filter(activo=True)
+    assert activas.count() == 95
+    assert not activas.filter(met_60__isnull=True).exists()
