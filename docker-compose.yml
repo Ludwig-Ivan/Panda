@@ -47,31 +47,20 @@ x-backend-env: &backend-env
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
 
 services:
-<<<<<<< HEAD
-=======
   # --------------------------------------------------
   # Frontend (Nginx + build de producción)
   # --------------------------------------------------
->>>>>>> b49bd7b7e4907a22dc106c2153213683d7c701d3
   frontend:
     build:
       context: ./frontend
       args:
-<<<<<<< HEAD
-        VITE_API_URL: /api
-=======
         # /api/v1 funciona con nginx.config (proxy /api/ -> host.docker.internal:8000)
         VITE_API_URL: ${VITE_API_URL_BUILD:-/api/v1}
->>>>>>> b49bd7b7e4907a22dc106c2153213683d7c701d3
     ports:
       - "5173:80"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
-<<<<<<< HEAD
-=======
-
->>>>>>> b49bd7b7e4907a22dc106c2153213683d7c701d3
   # --------------------------------------------------
   # PostgreSQL
   # --------------------------------------------------
