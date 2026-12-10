@@ -260,9 +260,11 @@ const recomendacion = RECOMENDACIONES[nivelActividad] || RECOMENDACIONES.sedenta
                   <Link className={s.meal} to={`/comidas/${c.id}`}>
                     <ImgSlot src={c.foto} w={64} h={52} label="Foto" alt={`Foto de ${c.nombre}`} />
                     <span className={s.mealTxt}>
+                      {c.consumida_at && <small>{tipoComida(c.consumida_at)}</small>}
                       <b>{c.nombre}</b>
                       <small>{c.kcal} kcal{c.macros && <> &nbsp; P {c.macros.p} g &nbsp; C {c.macros.c} g &nbsp; G {c.macros.g} g</>}</small>
                     </span>
+                    <time>{c.consumida_at ? new Date(c.consumida_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : c.hora}</time>
                     <span aria-hidden="true"><ChevronRight size={20} aria-hidden="true" /></span>
                   </Link>
                 </li>
