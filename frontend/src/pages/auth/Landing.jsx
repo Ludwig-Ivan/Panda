@@ -12,7 +12,7 @@ const FEATURES = [
 
 const STEPS = [
   { title: 'Define tu perfil', desc: 'Indica tu edad, peso, estatura y nivel de actividad.' },
-  { title: 'Registra tus comidas', desc: 'Con foto o de forma manual; corriges lo que no sea exacto.' },
+  { title: 'Registra tus comidas', desc: 'Con foto, texto o de forma manual; corriges lo que no sea exacto.' },
   { title: 'Sigue tu progreso', desc: 'Consulta tu historial y las recomendaciones de cada comida.' },
 ]
 

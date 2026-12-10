@@ -258,6 +258,7 @@ def actualizar_comida(usuario, comida_id, estado=None, consumida_at=None) -> Com
     with transaction.atomic():
         comida = _bloquear(usuario, comida_id)
         campos = ["updated_at"]
+        confirmada = False
         if consumida_at is not None:
             comida.consumida_at = consumida_at
             campos.append("consumida_at")
@@ -268,7 +269,12 @@ def actualizar_comida(usuario, comida_id, estado=None, consumida_at=None) -> Com
                 )
             comida.estado = EstadoComida.CONFIRMADA
             campos.append("estado")
+            confirmada = True
         comida.save(update_fields=campos)
+        # Al confirmar sin editar porciones no hubo PATCH de items, así que la
+        # recomendación de actividad todavía no existe: se genera aquí.
+        if confirmada:
+            _recalcular(comida, usuario.perfil)
     return obtener_comida(usuario, comida_id)
 
 

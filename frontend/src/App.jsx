@@ -14,6 +14,7 @@ const Onboarding = lazy(() => import('./pages/onboarding/Onboarding.jsx'))
 
 const Home = lazy(() => import('./pages/Home.jsx'))
 const Registrar = lazy(() => import('./pages/meal/Registrar.jsx'))
+const Describir = lazy(() => import('./pages/meal/Describir.jsx'))
 const Captura = lazy(() => import('./pages/meal/Captura.jsx'))
 const Analizando = lazy(() => import('./pages/meal/Analizando.jsx'))
 const Revision = lazy(() => import('./pages/meal/Revision.jsx'))
@@ -100,6 +101,7 @@ export default function App() {
 
           {/* Flujo de nueva comida envuelto en su propio Provider para aislar estados */}
           <Route path="comidas/nueva" element={<MealDraftProvider><Registrar /></MealDraftProvider>} />
+          <Route path="comidas/nueva/describir" element={<MealDraftProvider><Describir /></MealDraftProvider>} />
           <Route path="comidas/nueva/foto" element={<MealDraftProvider><Captura /></MealDraftProvider>} />
           <Route path="comidas/nueva/analizando" element={<MealDraftProvider><Analizando /></MealDraftProvider>} />
           <Route path="comidas/nueva/revision" element={<MealDraftProvider><Revision /></MealDraftProvider>} />

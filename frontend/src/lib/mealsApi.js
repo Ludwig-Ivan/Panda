@@ -48,12 +48,13 @@ function normalizeMeal(meal) {
     ...meal,
     id: meal.id,
     consumida_at: meal.consumidaAt ?? meal.consumida_at,
-    foto: meal.fotoUrl
-      ? apiUrl(meal.fotoUrl)
+    foto: meal.fotoUrl ?? meal.foto_url
+      ? apiUrl(meal.fotoUrl ?? meal.foto_url)
       : null,
-    kcal_total: Number(kcal.total ?? 0),
-    kcal_min: Number(kcal.min ?? 0),
-    kcal_max: Number(kcal.max ?? 0),
+    // Las comidas con recomendación traen kcal anidado; las de texto lo traen plano.
+    kcal_total: Number(kcal.total ?? meal.kcalTotal ?? meal.kcal_total ?? 0),
+    kcal_min: Number(kcal.min ?? meal.kcalMin ?? meal.kcal_min ?? 0),
+    kcal_max: Number(kcal.max ?? meal.kcalMax ?? meal.kcal_max ?? 0),
     items: (meal.items || []).map(normalizeItem),
   }
 }
@@ -199,6 +200,43 @@ export const mealsApi = {
     return {
       ...meal,
       comida_id: meal.id,
+    }
+  },
+
+  // Pide al agente de IA que interprete una descripción en texto.
+  // Devuelve la comida en borrador que creó el backend y el desglose que entendió la IA.
+  async estimarTexto(texto) {
+    const response = await send('POST', '/comidas/texto', { texto })
+
+    const meal = normalizeMeal(response.comida || {})
+
+    return {
+      ...meal,
+      comida_id: meal.id,
+      alimentos: (response.alimentos || []).map((a) => ({
+        platillo: a.platillo,
+        ingrediente: a.ingrediente,
+        gramos: Number(a.gramos ?? 0),
+        porcion: a.porcion,
+        coincidencia: a.coincidencia,
+        fuente: a.fuente,
+        kcal: Number(a.kcal ?? 0),
+        proteina: Number(a.proteina ?? 0),
+        grasa: Number(a.grasa ?? 0),
+        carbohidrato: Number(a.carbohidrato ?? 0),
+      })),
+      totales: response.totales
+        ? {
+            calorias: Number(response.totales.calorias ?? 0),
+            masa: Number(response.totales.masa ?? 0),
+            grasa: Number(response.totales.grasa ?? 0),
+            carbohidrato: Number(response.totales.carbohidrato ?? 0),
+            proteina: Number(response.totales.proteina ?? 0),
+          }
+        : null,
+      no_encontrados: response.noEncontrados ?? response.no_encontrados ?? [],
+      avisos: response.avisos || [],
+      fuentes: response.fuentes || [],
     }
   },
 

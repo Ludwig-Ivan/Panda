@@ -58,7 +58,11 @@ class ComidaTextoView(APIView):
         resultado = ClienteIA().estimar_texto(entrada.validated_data["texto"])
         comida = crear_comida_desde_texto(request.user, resultado, entrada.validated_data.get("consumida_at"))
         cuerpo = {
+            # La comida ya creada (para confirmarla) y la lectura del agente de IA:
+            # qué entendió, cuánto estimó por alimento y de qué fuente salió cada valor.
             "comida": ComidaSerializer(comida).data,
+            "alimentos": resultado["alimentos"],
+            "totales": resultado["totales"],
             "fuentes": [
                 {k: a[k] for k in ("ingrediente", "coincidencia", "fuente", "porcion")} for a in resultado["alimentos"]
             ],

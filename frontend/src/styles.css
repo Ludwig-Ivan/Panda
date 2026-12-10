@@ -315,6 +315,33 @@ input:not([type=checkbox]):not([type=range]):not([type=radio]), select {
   width: 100%;
 }
 
+/* Desplegable de actividades recomendadas */
+.act-selector { display: flex; flex-direction: column; gap: 10px; }
+.act-selector > label { font-size: .82rem; color: var(--mut); }
+.act-selector select { font: inherit; color: var(--tx); cursor: pointer; }
+.act-selector select:focus-visible { outline: 2px solid var(--or); outline-offset: 1px; }
+.act-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surf);
+}
+.act-detalle-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.act-detalle-head b { font-size: 1.05rem; }
+.act-tiempo { margin: 0; color: var(--or); font-weight: 600; }
+.act-detalle small { color: var(--mut); }
+.act-detalle .pill {
+  font-size: .7rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--or) 35%, transparent);
+  background: color-mix(in srgb, var(--or) 14%, transparent);
+  color: var(--or);
+}
+
 .res {
   display: flex;
   flex-direction: column;

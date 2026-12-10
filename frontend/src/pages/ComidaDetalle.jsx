@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import SelectorActividad from '../components/SelectorActividad.jsx'
 import { mealsApi } from '../lib/mealsApi.js'
 
 export default function ComidaDetalle() {
@@ -37,7 +38,6 @@ export default function ComidaDetalle() {
   return (
     <main className="page narrow">
       <header>
-        <p className="hint">{new Date(m.consumida_at).toLocaleString('es-MX', { dateStyle: 'long', timeStyle: 'short' })}</p>
         <h1>Detalle de la comida</h1>
       </header>
       <section className="card form-card">
@@ -53,13 +53,9 @@ export default function ComidaDetalle() {
 
       {rec && (
         <section className="card">
-          <h2>Para equilibrar esta comida</h2>
-          <ul className="recap">
-            {rec.items.slice(0, 3).map((r) => (
-              <li key={r.actividad.id}><span>{r.actividad.nombre}</span><b>{r.duracion_min} min</b></li>
-            ))}
-          </ul>
-          <Link className="btn full" to={`/comidas/${id}/actividad`}>Ver todas las opciones</Link>
+          <h2>Movimiento equivalente</h2>
+          <p className="hint">Tiempo estimado para gastar una energía similar a la de esta comida. Puedes repartirlo en varios momentos; no es obligatorio compensar lo que comes.</p>
+          <SelectorActividad items={rec.items} id="actividad-comida" etiqueta="Elige una actividad" />
         </section>
       )}
 

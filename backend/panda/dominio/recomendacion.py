@@ -152,9 +152,12 @@ def recomendar(
     actividades: list[ActividadRecomendada] = []
     if kcal_objetivo > 0:
         permitidas = INTENSIDADES_PERMITIDAS[nivel]
+        # Primero las favoritas; después, las que gastan más kcal por minuto.
+        # Así no se ofrecen duraciones desproporcionadas cuando existe una opción
+        # igual de válida (la intensidad ya está limitada por el nivel del perfil).
         candidatas = sorted(
             (a for a in catalogo if a.intensidad in permitidas),
-            key=lambda a: (a.id not in preferidas, a.met, a.nombre),
+            key=lambda a: (a.id not in preferidas, -met_para(a, edad), a.nombre),
         )
         for actividad in candidatas:
             kpm = kcal_por_minuto(met_para(actividad, edad), peso_kg, edad)

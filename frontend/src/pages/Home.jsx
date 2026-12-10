@@ -271,7 +271,7 @@ const recomendacion = RECOMENDACIONES[nivelActividad] || RECOMENDACIONES.sedenta
               ))}
             </ul>
             <div className={s.actions}>
-              <Link className={s.primary} to="/comidas/nueva"><b><Plus size={20} aria-hidden="true" /> Registrar comida</b><small>Añade lo que comiste con una foto o de forma manual</small></Link>
+              <Link className={s.primary} to="/comidas/nueva"><b><Plus size={20} aria-hidden="true" /> Registrar comida</b><small>Añade lo que comiste con una foto, texto o de forma manual</small></Link>
               <Link className={s.ghost} to="/comidas/nueva/foto"><b><Camera size={20} aria-hidden="true" /> Escanear alimento</b><small>Usa la cámara para un registro rápido</small></Link>
             </div>
           </section>

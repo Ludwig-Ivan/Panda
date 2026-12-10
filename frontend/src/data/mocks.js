@@ -19,7 +19,7 @@ export const ANALISIS_MOCK = {
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const FAQ = [
-  [['registr', 'foto', 'subir', 'nueva comida'], 'Toca «Registrar comida», elige foto o manual, revisa lo que detectamos y confirma. Si usas foto, analizamos la imagen y te mostramos cada alimento con sus calorías.'],
+  [['registr', 'foto', 'subir', 'nueva comida'], 'Toca «Registrar comida», elige foto, texto o manual, revisa lo que detectamos y confirma. Con foto analizamos la imagen; con texto, el agente de IA identifica los alimentos y estima sus calorías.'],
   [['exact', 'precis', 'aproxim', 'confiable', 'rango'], 'Las calorías son estimaciones y por eso se muestran como un rango. Mientras más clara sea la foto, mejor, y siempre puedes corregir las porciones.'],
   [['corregir', 'editar', 'cambiar', 'porcion', 'quitar'], 'En la pantalla de revisión puedes cambiar los gramos de cada alimento, quitarlo o agregar uno que falte. El total se actualiza al momento.'],
   [['historial', 'anteriores'], 'El historial de comidas llegará en una próxima versión. Por ahora ves las comidas de hoy en Inicio.'],

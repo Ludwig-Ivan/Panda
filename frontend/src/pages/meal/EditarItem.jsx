@@ -46,7 +46,6 @@ export default function EditarItem() {
         <div className="preview"><span>Calorías de este alimento</span><b>{live === null ? '…' : `${live} kcal`}</b></div>
         {err && <p className="err box" role="alert">{err}</p>}
         <button className="btn p full">Guardar cambios</button>
-        <Link className="btn full" to={`/comidas/nueva/buscar?reemplazar=${id}`}>Reemplazar por otro alimento</Link>
         <button type="button" className="link-btn danger" onClick={() => { setItems(items.filter((x) => x.id !== id)); nav('/comidas/nueva/revision') }}>Quitar alimento</button>
       </form>
       <Link className="hint center" to="/comidas/nueva/revision">Cancelar</Link>

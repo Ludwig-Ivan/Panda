@@ -15,9 +15,9 @@ export default function Registrar() {
         <span className="choice-ico" aria-hidden="true"><Camera size={20} aria-hidden="true"/></span>
         <span><b>Con una foto</b><small>Detectamos los alimentos y estimamos las calorías. Tú revisas el resultado.</small></span>
       </button>
-      <button type="button" className="card choice" onClick={() => { reset('manual'); nav('/comidas/nueva/revision') }}>
+      <button type="button" className="card choice" onClick={() => { reset('texto'); nav('/comidas/nueva/describir') }}>
         <span className="choice-ico" aria-hidden="true"><PenLine size={20} aria-hidden="true"/></span>
-        <span><b>De forma manual</b><small>Agrega cada alimento con su porción.</small></span>
+        <span><b>Describir con texto</b><small>Escribe lo que comiste y el agente de IA estima los alimentos y las calorías. Tú revisas el resultado.</small></span>
       </button>
     </main>
   )
