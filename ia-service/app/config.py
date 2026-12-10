@@ -12,7 +12,12 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="IA_", env_file=".env", extra="ignore")
+    # Centralizado: ../.env (raíz). Legacy: .env local de ia-service.
+    model_config = SettingsConfigDict(
+        env_prefix="IA_",
+        env_file=(".env", "../.env"),
+        extra="ignore",
+    )
 
     # Seguridad (T-206)
     api_keys: Annotated[list[str], NoDecode] = Field(default_factory=list)
