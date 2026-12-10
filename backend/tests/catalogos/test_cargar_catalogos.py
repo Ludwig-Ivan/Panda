@@ -50,5 +50,6 @@ def test_el_csv_de_actividades_del_repositorio_es_valido():
     from django.conf import settings
 
     call_command("cargar_catalogos", dir=str(settings.BASE_DIR / "data"))
-    assert Actividad.objects.filter(activo=True).count() == 6
-    assert not Actividad.objects.filter(activo=True, met_60__isnull=True).exists()
+    activas = Actividad.objects.filter(activo=True)
+    assert activas.count() == 95
+    assert not activas.filter(met_60__isnull=True).exists()
