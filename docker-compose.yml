@@ -135,7 +135,9 @@ services:
       IA_LLM: ${IA_LLM:-falso}
       IA_LLM_URL: ${IA_LLM_URL:-http://ollama:11434/v1}
       IA_LLM_MODELO: ${IA_LLM_MODELO:-qwen3:4b-instruct-2507-q4_K_M}
+      IA_LLM_API_KEY: ${IA_LLM_API_KEY:-}
       IA_LLM_TIMEOUT_S: ${IA_LLM_TIMEOUT_S:-25}
+      IA_LLM_RAZONAMIENTO: ${IA_LLM_RAZONAMIENTO:-}
       IA_BAM_PATH: ${IA_BAM_PATH:-/datos/BAM.xlsx}
       IA_USDA_API_KEY: ${IA_USDA_API_KEY:-}
       IA_USDA_CACHE_PATH: ${IA_USDA_CACHE_PATH:-/modelos/cache_usda.sqlite3}

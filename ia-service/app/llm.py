@@ -44,10 +44,12 @@ class LLMOpenAI:
         api_key: str | None = None,
         timeout_s: float = 60.0,
         cliente: httpx.Client | None = None,
+        razonamiento: bool | None = None,
     ):
         self.url = url.rstrip("/")
         self.modelo = modelo
         self.nombre = modelo
+        self.razonamiento = razonamiento
         cabeceras = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._cliente = cliente or httpx.Client(timeout=httpx.Timeout(timeout_s, connect=5.0), headers=cabeceras)
 
@@ -59,6 +61,8 @@ class LLMOpenAI:
             "max_tokens": max_tokens,
             "chat_template_kwargs": {"enable_thinking": False},  # vLLM; Ollama lo ignora
         }
+        if self.razonamiento is not None:
+            cuerpo["reasoning"] = {"enabled": self.razonamiento}
         try:
             r = self._cliente.post(f"{self.url}/chat/completions", json=cuerpo)
             r.raise_for_status()
