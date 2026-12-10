@@ -136,6 +136,8 @@ echo "UID=$(id -u)" >> .env
                                                       # solo Linux
 docker compose up -d --build 
 ```
+
+> `.env.example` (raíz) es la plantilla única de variables para backend, IA y frontend. Ver `docs/GUIA_LEVANTAMIENTO.md`.
  
 ## Privacidad y seguridad
  

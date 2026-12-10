@@ -2,16 +2,17 @@
 # Backend + servicio de IA + PostgreSQL
 #
 #   cp .env.example .env
-#       Una sola vez; genera PANDA_IA_API_KEY.
+#   # edita .env (mínimo: PANDA_IA_API_KEY)
 #
 #   docker compose up -d --build
-#       Inicia PostgreSQL, backend e IA.
+#       Inicia PostgreSQL, backend, IA y frontend (Nginx).
+#
+#   docker compose --profile web up -d
+#       Agrega frontend Vite dev server en http://localhost:5173.
+#       (No lo levantes junto con "frontend": ambos usan el puerto 5173)
 #
 #   docker compose --profile llm up -d
 #       Agrega Ollama (texto y asistente con Qwen).
-#
-#   docker compose --profile web up -d
-#       Agrega frontend en http://localhost:5173.
 #
 #   docker compose --profile test run --rm ia-pruebas
 #       Ejecuta las pruebas del servicio de IA.
@@ -26,37 +27,41 @@
 #   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
 #
 # Solo para desarrollo local.
-# Staging y Producción utilizan sus propios archivos
-# (ia-service/deploy/ y la plataforma del backend),
-# con secretos reales y sin puertos públicos para la IA.
+# Staging y Producción utilizan sus propios archivos.
 
 name: panda
 
 x-backend-env: &backend-env
-  DJANGO_SETTINGS_MODULE: config.settings.dev
+  ENV: ${ENV:-development}
+  DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-solo-para-desarrollo-local-no-es-secreto}
-  DEBUG: "true"
-  DATABASE_URL: postgres://panda:panda@db:5432/panda
-  STORAGE_BACKEND: local
-  ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0,api
-  CORS_ALLOWED_ORIGINS: http://localhost:5173
-  AUTH_COOKIE_SECURE: "false"
+  DEBUG: ${DEBUG:-true}
+  DATABASE_URL: ${DATABASE_URL:-postgres://panda:panda@db:5432/panda}
+  STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0,api}
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+  AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
   VISION_PROVIDER: ${VISION_PROVIDER:-ia_propia}
-  IA_SERVICE_URL: http://ia:8000
+  IA_SERVICE_URL: ${IA_SERVICE_URL:-http://ia:8000}
   VISION_API_KEY: ${PANDA_IA_API_KEY:?Copia .env.example a .env y define PANDA_IA_API_KEY}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
 
 services:
+  # --------------------------------------------------
+  # Frontend (Nginx + build de producción)
+  # --------------------------------------------------
   frontend:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: /api
+        # /api/v1 funciona con nginx.config (proxy /api/ -> host.docker.internal:8000)
+        VITE_API_URL: ${VITE_API_URL_BUILD:-/api/v1}
     ports:
       - "5173:80"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
+
   # --------------------------------------------------
   # PostgreSQL
   # --------------------------------------------------
@@ -91,10 +96,6 @@ services:
     command: >
       sh -c "python manage.py migrate --noinput && python manage.py cargar_catalogos && python manage.py crear_usuario_demo && python manage.py runserver 0.0.0.0:8000"
 
-    env_file:
-      - path: ./backend/.env
-        required: false
-
     environment: *backend-env
 
     # En Linux, define UID=$(id -u) en .env
@@ -123,28 +124,24 @@ services:
         VARIANTE: cpu
     image: panda-ia:cpu
 
-    env_file:
-      - path: ./ia-service/.env
-        required: false
-
     environment:
       IA_API_KEYS: ${PANDA_IA_API_KEY:?Copia .env.example a .env y define PANDA_IA_API_KEY}
       IA_MODELO: ${IA_MODELO:-falso}
       IA_MODELO_URL: ${IA_MODELO_URL:-}
       IA_MODELO_SHA256: ${IA_MODELO_SHA256:-}
-      IA_MODELO_DIR: /modelos
+      IA_MODELO_DIR: ${IA_MODELO_DIR:-/modelos}
       IA_DISPOSITIVO: ${IA_DISPOSITIVO:-cpu}
       IA_FILTRO_COMIDA: ${IA_FILTRO_COMIDA:-no}
       IA_LLM: ${IA_LLM:-falso}
-      IA_LLM_URL: http://ollama:11434/v1
+      IA_LLM_URL: ${IA_LLM_URL:-http://ollama:11434/v1}
       IA_LLM_MODELO: ${IA_LLM_MODELO:-qwen3:4b-instruct-2507-q4_K_M}
       IA_LLM_TIMEOUT_S: ${IA_LLM_TIMEOUT_S:-25}
-      IA_BAM_PATH: /datos/BAM.xlsx
+      IA_BAM_PATH: ${IA_BAM_PATH:-/datos/BAM.xlsx}
       IA_USDA_API_KEY: ${IA_USDA_API_KEY:-}
-      IA_USDA_CACHE_PATH: /modelos/cache_usda.sqlite3
-      IA_DEMO: "true"
+      IA_USDA_CACHE_PATH: ${IA_USDA_CACHE_PATH:-/modelos/cache_usda.sqlite3}
+      IA_DEMO: ${IA_DEMO:-true}
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
-      TRANSFORMERS_OFFLINE: ${HF_HUB_OFFLINE:-1}
+      TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-1}
 
     ports:
       - "8100:8000"
@@ -175,12 +172,11 @@ services:
     profiles:
       - llm
     image: ollama/ollama:latest
-    # Fija la versión probada; utiliza la misma en Staging.
     volumes:
       - ollama:/root/.ollama
 
   # --------------------------------------------------
-  # Frontend (perfil web)
+  # Frontend Vite dev server (perfil web)
   # --------------------------------------------------
   web:
     profiles:
@@ -189,9 +185,9 @@ services:
     working_dir: /app
     command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
     environment:
-      # Lo utiliza el navegador; por eso localhost.
-      VITE_API_URL: http://localhost:8000/api/v1
-      VITE_USE_MOCK: "false"
+      # El navegador corre en el host; usa URL completa.
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8000/api/v1}
+      VITE_USE_MOCK: ${VITE_USE_MOCK:-false}
     ports:
       - "5173:5173"
     volumes:
@@ -199,7 +195,7 @@ services:
       - web-node-modules:/app/node_modules
     depends_on:
       - api
-    
+
   # --- Pruebas (perfil test) -----------------------------------------------------------------------------------------
   ia-pruebas:
     profiles: [ test ]
@@ -220,7 +216,7 @@ services:
     environment:
       <<: *backend-env
       IA_INTEGRACION_URL: http://ia:8000
-      IA_INTEGRACION_API_KEY: ${PANDA_IA_API_KEY}
+      IA_INTEGRACION_API_KEY: ${PANDA_IA_API_KEY:?Copia .env.example a .env y define PANDA_IA_API_KEY}
     volumes: [ ./backend:/app ]
     command: pytest -q -m integracion -p no:cacheprovider
     depends_on:
