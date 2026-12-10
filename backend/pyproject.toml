@@ -1,12 +1,13 @@
 [tool.pytest.ini_options]
-addopts = "--ds=config.settings.test -ra --strict-markers"
-python_files = ["test_*.py"]
-testpaths = ["tests"]
+
 markers = [
     "integracion: contrato con el servicio de IA real (docker compose --profile test run --rm integracion)",
 ]
 
 [tool.coverage.run]
+addopts = "--ds=config.settings.test -ra --strict-markers"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
 source = ["panda"]
 omit = ["*/migrations/*"]
 
