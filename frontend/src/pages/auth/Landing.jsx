@@ -5,7 +5,7 @@ import Orb from '../../components/Orb.jsx'
 
 // Constantes estáticas fuera del componente para evitar recrearlas en cada render
 const FEATURES = [
-  { icon: <Flame size={20} aria-hidden="true" />, title: 'Calorías y macros', desc: 'Registra lo que comes y ve cuánto te queda en el día.' },
+  { icon: <Flame size={20} aria-hidden="true" />, title: 'Calorías del día', desc: 'Registra lo que comes y compáralo con tu gasto estimado.' },
   { icon: <Camera size={20} aria-hidden="true" />, title: 'Registro con foto', desc: 'Fotografía tu plato y revisa la estimación antes de confirmarla.' },
   { icon: <Footprints size={20} aria-hidden="true" />, title: 'Actividad recomendada', desc: 'Sugerencias para equilibrar cada comida según tus preferencias.' },
 ]
@@ -17,7 +17,7 @@ const STEPS = [
 ]
 
 export default function Landing() {
-  const [form, setForm] = useState({ sex: 'm', age: 25, w: 108, h: 175, act: 1.375, def: 20 })
+  const [form, setForm] = useState({ sex: 'm', age: 25, w: 70, h: 170, act: 1.375 })
 
   // Manejador genérico de cambios para el formulario
   const handleChange = (field) => (e) => {
@@ -25,28 +25,28 @@ export default function Landing() {
     setForm((prev) => ({ ...prev, [field]: value }))
   }
 
-  // Conversión numérica y cálculo de calorías (BMR usando la fórmula de Mifflin-St Jeor)
+  // Gasto estimado para mantener el peso: Mifflin-St Jeor × factor de actividad, redondeado a decenas.
+  // Es el mismo cálculo que muestra el inicio; no es una meta ni un plan (fuera del alcance del proyecto).
   const weight = Number(form.w)
   const height = Number(form.h)
   const age = Number(form.age)
   const activity = Number(form.act)
-  const deficit = Number(form.def)
 
   const bmr = 10 * weight + 6.25 * height - 5 * age + (form.sex === 'm' ? 5 : -161)
-  const kcal = weight && height && age 
-    ? Math.max(Math.round((bmr * activity * (1 - deficit / 100)) / 10) * 10, 1200) 
+  const kcal = weight > 0 && height > 0 && age > 0 && bmr > 0
+    ? Math.round((bmr * activity) / 10) * 10
     : 0
 
   return (
     <main>
       {/* Sección Hero */}
       <section className="hero wrap">
-        <h1>Come mejor.<em>Pierde grasa sin adivinar.</em></h1>
+        <h1>Sabe lo que comes.<em>Equilíbralo moviéndote.</em></h1>
         <div>
-          <p>Panda cuenta tus calorías y te muestra cuánto te falta cada día para llegar a tu meta.</p>
+          <p>Toma una foto de tu plato: Panda estima sus calorías y te sugiere actividades para equilibrarlas.</p>
           <div className="cta">
             <Link className="btn p lg" to="/registro">Crear cuenta</Link>
-            <a className="btn lg" href="#calculadora">Calcular mi meta</a>
+            <a className="btn lg" href="#calculadora">Calcular mi gasto</a>
           </div>
         </div>
       </section>
@@ -63,16 +63,16 @@ export default function Landing() {
         <article className="card ai">
           <Orb size={40} />
           <h3>Asistente de IA</h3>
-          <p>Pregúntale cómo equilibrar tu día o qué comer para llegar a tu meta.</p>
-          <div className="bubble">¿Qué ceno si ya comí 1,400 kcal?</div>
-          <div className="bubble bot">Una opción ligera con proteína, como yogur griego con fruta.</div>
+          <p>Resuelve tus dudas sobre cómo usar la app, en cualquier momento.</p>
+          <div className="bubble">¿Cómo registro una comida con foto?</div>
+          <div className="bubble bot">Toca «Registrar comida», elige «Con una foto» y revisa la estimación antes de guardar.</div>
         </article>
       </section>
 
       {/* Sección de Calculadora Interactiva */}
       <section className="wrap" id="calculadora">
-        <h2>Calcula tu meta diaria</h2>
-        <p className="lead">Una estimación con déficit moderado para empezar.</p>
+        <h2>Calcula tu gasto diario</h2>
+        <p className="lead">Cuántas calorías usa tu cuerpo en un día normal, según tu perfil y tu actividad.</p>
         <div className="calc">
           <form className="panel f" onSubmit={(e) => e.preventDefault()}>
             <label>
@@ -103,16 +103,12 @@ export default function Landing() {
                 <option value="1.725">Alta</option>
               </select>
             </label>
-            <label className="full">
-              Déficit: {form.def}%
-              <input type="range" min="10" max="25" value={form.def} onChange={handleChange('def')} />
-            </label>
           </form>
           
           <div className="panel res">
-            <small>Tu meta de calorías al día</small>
-            <div className="big">{kcal.toLocaleString('es-MX')}</div>
-            <small>Estimación general; no sustituye la guía de un profesional de la salud.</small>
+            <small>Tu gasto estimado al día</small>
+            <div className="big">{kcal ? `~${kcal.toLocaleString('es-MX')}` : '—'}</div>
+            <small>kcal para mantener tu peso. Es una estimación general, no una meta ni un plan de alimentación; para eso consulta a un profesional de la salud.</small>
           </div>
         </div>
       </section>
