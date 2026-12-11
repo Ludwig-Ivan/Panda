@@ -2,6 +2,7 @@
 """Criterios de HU-75: /health 200, /ready 503 hasta cargar, /v1/* sin X-API-Key → 401, límite de tamaño."""
 
 import threading
+import time
 
 from fastapi.testclient import TestClient
 
@@ -130,5 +131,32 @@ def test_ready_informa_las_fuentes_del_texto(tmp_path):
         usda_cache_path=tmp_path / "u.sqlite3",
     )
     with TestClient(create_app(settings)) as c:
-        fuentes = c.get("/ready").json()["fuentes_texto"]
-    assert fuentes == {"bam_alimentos": 0, "usda": "desactivado"}
+        cuerpo = c.get("/ready").json()
+    assert cuerpo["fuentes_texto"] == {"bam_alimentos": 0, "usda": "desactivado"}
+    assert cuerpo["modelo_lenguaje"] == {"tipo": "falso", "modelo": "falso"}
+
+
+def test_ready_informa_modelo_de_lenguaje_openai(tmp_path):
+    """Con IA_LLM=openai, /ready dice el modelo configurado y no expone la URL ni la clave."""
+    from fastapi.testclient import TestClient
+
+    from app.config import Settings
+    from app.main import create_app
+
+    settings = Settings(
+        api_keys=["k"],
+        modelo="falso",
+        llm="openai",
+        llm_url="https://openrouter.ai/api/v1",
+        llm_modelo="openai/gpt-4o-mini",
+        llm_api_key="clave-secreta",
+        bam_path=tmp_path / "no-existe.xlsx",
+        usda_api_key=None,
+        usda_cache_path=tmp_path / "u.sqlite3",
+    )
+    with TestClient(create_app(settings)) as c:
+        limite = time.monotonic() + 10
+        while (r := c.get("/ready")).json()["modelo_lenguaje"]["tipo"] == "sin_cargar" and time.monotonic() < limite:
+            time.sleep(0.05)  # el LLM se carga en segundo plano
+    assert r.json()["modelo_lenguaje"] == {"tipo": "openai", "modelo": "openai/gpt-4o-mini"}
+    assert "clave-secreta" not in r.text and "openrouter.ai" not in r.text

@@ -18,6 +18,7 @@ def ready(request: Request) -> JSONResponse:
         "status": "ok" if estado.listo else "no_listo",
         "componentes": estado.resumen(),
         "fuentes_texto": _fuentes_texto(estado),
+        "modelo_lenguaje": _modelo_lenguaje(estado),
     }
     return JSONResponse(cuerpo, status_code=200 if estado.listo else 503)
 
@@ -31,3 +32,18 @@ def _fuentes_texto(estado) -> dict:
         "bam_alimentos": len(bam) if bam is not None else 0,
         "usda": "sin_cargar" if usda is None else "desactivado" if isinstance(usda, USDADesactivado) else "activo",
     }
+
+
+def _modelo_lenguaje(estado) -> dict:
+    """Qué LLM atiende el texto y el asistente, para detectar si quedó el falso por falta de IA_LLM.
+
+    Solo el tipo y el nombre del modelo: nunca la URL ni la clave.
+    """
+    from .llm import LLMFalso, LLMOpenAI, LLMTransformers
+
+    llm = estado.obtener("llm")
+    if llm is None:
+        return {"tipo": "sin_cargar", "modelo": None}
+    tipos = {LLMFalso: "falso", LLMOpenAI: "openai", LLMTransformers: "transformers"}
+    tipo = next((t for clase, t in tipos.items() if isinstance(llm, clase)), "desconocido")
+    return {"tipo": tipo, "modelo": getattr(llm, "nombre", None)}
