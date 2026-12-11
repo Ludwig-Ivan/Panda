@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import HelpChat from './HelpChat.jsx'
 import ImgSlot from './ImgSlot.jsx'
 import s from './AppLayout.module.css'
-import { House, Plus, History, ChartColumn, Settings, Bell } from 'lucide-react'
+import { House, Plus, History, ChartColumn, Settings, Bell, CircleUser } from 'lucide-react'
 
 // Importación directa de recursos estáticos desde assets según tu estructura
 import logoImg from '../assets/img/logo.png'
@@ -25,7 +25,7 @@ function Item({ n, base }) {
 
 const Brand = () => (
   <Link to="/inicio" className={s.brand}>
-    <ImgSlot src={logoImg} w={52} h={52} round label="Logo" alt="Panda" />
+    <ImgSlot src={logoImg} w={52} h={52} round label="Logo" alt="Panda" className="logo-img" />
     <span><b>PANDA</b><small>Come mejor, avanza más</small></span>
   </Link>
 )
@@ -67,13 +67,13 @@ export default function AppLayout() {
       <div className={s.main}>
         <header className={s.top}>
           <Link to="/inicio" className={s.topBrand}>
-            <ImgSlot src={logoImg} w={36} h={36} round label="Logo" alt="Panda" />
+            <ImgSlot src={logoImg} w={36} h={36} round label="Logo" alt="Panda" className="logo-img" />
             <b>PANDA</b>
           </Link>
           <input className={s.search} type="search" placeholder="Buscar alimentos, recetas y más… (próximamente)" disabled aria-label="Buscar (próximamente)" />
           <button type="button" className={s.iconBtn} disabled aria-label="Notificaciones (próximamente)"><Bell size={20} aria-hidden="true" /></button>
           <div className={s.user}>
-            <ImgSlot src={logoImg} w={36} h={36} round label="Foto" alt="Tu foto" />
+            <span className={s.avatar} aria-hidden="true"><CircleUser size={22} /></span>
             <span>Mi cuenta</span>
           </div>
         </header>
