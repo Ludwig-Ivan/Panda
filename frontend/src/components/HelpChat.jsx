@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Orb from './Orb.jsx'
 import { mealsApi } from '../lib/mealsApi.js'
-import { X } from 'lucide-react'
+import { SendHorizontal, X } from 'lucide-react'
 import './helpchat.css'
 const SUGERENCIAS = ['¿Cómo registro una comida?', '¿Qué tan exactas son las calorías?', '¿Cómo corrijo un alimento?']
 
@@ -41,7 +41,8 @@ export default function HelpChat() {
       {open && (
         <section className="chat" role="dialog" aria-label="Asistente de ayuda">
           <header className="chat-head">
-            <Orb size={28} pulse={false} /><b>Asistente de ayuda</b>
+            <Orb size={30} pulse={false} />
+            <span className="chat-titulo"><b>Asistente de ayuda</b><small>Dudas sobre cómo usar Panda</small></span>
             <button type="button" className="chat-x" onClick={() => setOpen(false)} aria-label="Cerrar"><X size={20} aria-hidden="true"/></button>
           </header>
           <div className="chat-body" aria-live="polite">
@@ -49,12 +50,12 @@ export default function HelpChat() {
             {msgs.length === 1 && (
               <div className="sugs">{SUGERENCIAS.map((s) => <button key={s} type="button" className="sug" onClick={() => ask(s)}>{s}</button>)}</div>
             )}
-            {busy && <p className="msg bot typing" aria-label="Escribiendo">…</p>}
+            {busy && <p className="msg bot typing" aria-label="Escribiendo"><i /><i /><i /></p>}
             <div ref={end} />
           </div>
           <form className="chat-form" onSubmit={(e) => { e.preventDefault(); ask(text) }}>
             <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Escribe tu duda…" aria-label="Mensaje" maxLength={300} />
-            <button className="btn p" disabled={busy || !text.trim()}>Enviar</button>
+            <button className="chat-enviar" disabled={busy || !text.trim()} aria-label="Enviar"><SendHorizontal size={18} aria-hidden="true" /></button>
           </form>
           <small className="chat-note">Asistente de ayuda de la app. No ofrece diagnósticos ni consejo médico.</small>
         </section>

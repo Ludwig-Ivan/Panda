@@ -1,9 +1,13 @@
+/* Asistente de ayuda. Todo usa las variables del tema (styles.css) para funcionar en modo claro y oscuro. */
+
 /* ===== Botón flotante ===== */
 .fab-orb {
   position: fixed;
   right: 24px;
   bottom: 24px;
   z-index: 1000;
+  display: grid;
+  place-items: center;
   width: 56px;
   height: 56px;
   padding: 0;
@@ -14,45 +18,55 @@
   transition: transform .15s;
 }
 .fab-orb:hover { transform: scale(1.06); }
-.fab-orb:focus-visible { outline: 3px solid #e8590c; outline-offset: 3px; }
+.fab-orb:focus-visible { outline: 3px solid var(--or); outline-offset: 3px; }
 
-/* ===== Panel del chat ===== */
+/* ===== Panel ===== */
 .chat {
   position: fixed;
   right: 24px;
   bottom: 96px;
   z-index: 1000;
   width: min(380px, calc(100vw - 32px));
-  height: min(520px, calc(100vh - 128px));
+  height: min(540px, calc(100vh - 128px));
   display: flex;
   flex-direction: column;
-  background: #fffaf5;
-  border: 1px solid #f0e2d6;
+  color: var(--tx);
+  background: var(--surf);
+  border: 1px solid var(--line);
   border-radius: 20px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .35);
   overflow: hidden;
+  animation: chat-entrar .18s ease-out;
 }
+@keyframes chat-entrar { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 
 .chat-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
-  background: #1a1412;
-  color: #fff;
+  padding: 12px 12px 12px 14px;
+  color: var(--tx);
+  background: color-mix(in srgb, var(--or) 9%, var(--surf));
+  border-bottom: 1px solid var(--line);
 }
-.chat-head b { flex: 1; font-size: .95rem; }
+.chat-head > span:first-child { flex: none; }
+.chat-titulo { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+.chat-titulo b { font-size: .95rem; }
+.chat-titulo small { font-size: .74rem; color: var(--mut); }
 .chat-x {
   display: grid;
   place-items: center;
-  padding: 4px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
-  color: #fff;
+  color: var(--mut);
   cursor: pointer;
 }
-.chat-x:hover { background: rgba(255, 255, 255, .12); }
+.chat-x:hover { color: var(--tx); background: color-mix(in srgb, var(--tx) 8%, transparent); }
+.chat-x:focus-visible { outline: 2px solid var(--or); outline-offset: 1px; }
 
 /* ===== Mensajes ===== */
 .chat-body {
@@ -62,6 +76,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px;
+  background: var(--bg);
 }
 .msg {
   margin: 0;
@@ -69,24 +84,34 @@
   padding: 10px 14px;
   border-radius: 16px;
   font-size: .92rem;
-  line-height: 1.4;
+  line-height: 1.45;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 .msg.bot {
   align-self: flex-start;
-  color: #29221e;
-  background: #fff;
-  border: 1px solid #f0e2d6;
+  color: var(--tx);
+  background: var(--surf);
+  border: 1px solid var(--line);
   border-bottom-left-radius: 4px;
 }
 .msg.user {
   align-self: flex-end;
-  background: #e8590c;
   color: #fff;
+  background: var(--btn);
   border-bottom-right-radius: 4px;
 }
-.msg.typing { letter-spacing: 2px; color: #7a6a60; }
+.msg.typing { display: inline-flex; gap: 4px; align-items: center; padding: 14px 16px; }
+.msg.typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mut);
+  animation: chat-punto 1s infinite ease-in-out;
+}
+.msg.typing i:nth-child(2) { animation-delay: .15s; }
+.msg.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes chat-punto { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
 
 /* ===== Sugerencias ===== */
 .sugs { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -94,52 +119,65 @@
   padding: 8px 14px;
   font: inherit;
   font-size: .85rem;
-  color: #e8590c;
-  background: #fff;
-  border: 1px solid #e8590c;
+  color: var(--or);
+  background: var(--surf);
+  border: 1px solid color-mix(in srgb, var(--or) 45%, var(--line));
   border-radius: 999px;
   cursor: pointer;
   text-align: left;
 }
-.sug:hover { background: #fff0e5; }
+.sug:hover { background: color-mix(in srgb, var(--or) 10%, var(--surf)); }
+.sug:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 
 /* ===== Entrada ===== */
 .chat-form {
   display: flex;
+  align-items: center;
   gap: 8px;
   padding: 12px;
-  border-top: 1px solid #f0e2d6;
+  background: var(--surf);
+  border-top: 1px solid var(--line);
 }
-.chat-form input {
+.chat-form input:not([type=checkbox]):not([type=radio]) {
   flex: 1;
   min-width: 0;
-  padding: 10px 14px;
+  height: 42px;
+  padding: 0 14px;
   font: inherit;
-  background: #fff;
-  border: 1px solid #f0e2d6;
+  font-size: .92rem;
+  color: var(--tx);
+  background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: 12px;
 }
-.chat-form input:focus { outline: 2px solid #e8590c; outline-offset: 1px; }
-.chat-form .btn {
-  padding: 0 16px;
-  font: inherit;
-  font-weight: 600;
+.chat-form input::placeholder { color: var(--mut); }
+.chat-form input:focus { outline: 2px solid var(--or); outline-offset: 1px; }
+.chat-enviar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
   color: #fff;
-  background: #e8590c;
+  background: var(--btn);
   border: 0;
   border-radius: 12px;
   cursor: pointer;
 }
-.chat-form .btn:disabled { opacity: .5; cursor: not-allowed; }
+.chat-enviar:disabled { opacity: .45; cursor: not-allowed; }
+.chat-enviar:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 
 .chat-note {
+  display: block;
   padding: 0 14px 10px;
   font-size: .72rem;
-  color: #7a6a60;
+  color: var(--mut);
   text-align: center;
+  background: var(--surf);
 }
 
-/* Móvil: subir el asistente para no tapar el bottom nav */
+/* Móvil: subir el asistente para no tapar la barra inferior */
 @media (max-width: 768px) {
   .fab-orb {
     right: 16px;
@@ -150,4 +188,9 @@
     bottom: calc(172px + env(safe-area-inset-bottom, 0px));
     height: min(520px, calc(100vh - 200px));
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat, .msg.typing i { animation: none; }
+  .fab-orb { transition: none; }
 }
