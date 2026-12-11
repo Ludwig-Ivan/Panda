@@ -1,0 +1,27 @@
+.tema-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: var(--tx);
+  background: var(--surf);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.tema-btn:hover { border-color: var(--or); color: var(--or); }
+.tema-btn:active { transform: scale(.94); }
+.tema-btn:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+.tema-btn svg { transition: transform .3s ease; }
+.tema-btn:hover svg { transform: rotate(-20deg); }
+
+/* Sobre la cabecera oscura de la app */
+.tema-btn.sobre-oscuro { color: #f6ece2; background: #ffffff12; border-color: #ffffff22; }
+.tema-btn.sobre-oscuro:hover { color: #fb923c; border-color: #fb923c; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tema-btn, .tema-btn svg { transition: none; }
+}

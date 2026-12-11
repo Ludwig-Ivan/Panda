@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import HelpChat from './HelpChat.jsx'
+import TemaToggle from './TemaToggle.jsx'
 import ImgSlot from './ImgSlot.jsx'
 import s from './AppLayout.module.css'
 import { House, Plus, History, ChartColumn, Settings, Bell, CircleUser } from 'lucide-react'
@@ -72,6 +73,7 @@ export default function AppLayout() {
           </Link>
           <input className={s.search} type="search" placeholder="Buscar alimentos, recetas y más… (próximamente)" disabled aria-label="Buscar (próximamente)" />
           <button type="button" className={s.iconBtn} disabled aria-label="Notificaciones (próximamente)"><Bell size={20} aria-hidden="true" /></button>
+          <TemaToggle oscura className={s.tema} />
           <div className={s.user}>
             <span className={s.avatar} aria-hidden="true"><CircleUser size={22} /></span>
             <span>Mi cuenta</span>
