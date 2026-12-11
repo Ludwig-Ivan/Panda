@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import Orb from './Orb.jsx'
 import { mealsApi } from '../lib/mealsApi.js'
 import { SendHorizontal, X } from 'lucide-react'
 import './helpchat.css'
+
+// El formato Markdown se carga solo cuando se abre el chat, para no pesar en la carga inicial.
+const MensajeMarkdown = lazy(() => import('./MensajeMarkdown.jsx'))
 const SUGERENCIAS = ['¿Cómo registro una comida?', '¿Qué tan exactas son las calorías?', '¿Cómo corrijo un alimento?']
 
 export default function HelpChat() {
@@ -46,7 +49,13 @@ export default function HelpChat() {
             <button type="button" className="chat-x" onClick={() => setOpen(false)} aria-label="Cerrar"><X size={20} aria-hidden="true"/></button>
           </header>
           <div className="chat-body" aria-live="polite">
-            {msgs.map((m, i) => <p key={i} className={`msg ${m.r}`}>{m.t}</p>)}
+            {msgs.map((m, i) => m.r === 'bot'
+              ? (
+                <div key={i} className="msg bot md">
+                  <Suspense fallback={<p>{m.t}</p>}><MensajeMarkdown texto={m.t} onNavegar={() => setOpen(false)} /></Suspense>
+                </div>
+              )
+              : <p key={i} className={`msg ${m.r}`}>{m.t}</p>)}
             {msgs.length === 1 && (
               <div className="sugs">{SUGERENCIAS.map((s) => <button key={s} type="button" className="sug" onClick={() => ask(s)}>{s}</button>)}</div>
             )}
