@@ -623,3 +623,9 @@ input:not([type=checkbox]):not([type=range]):not([type=radio]), select {
 .act-selector.compacto { gap: 6px; }
 .act-selector.compacto > label { font-size: .75rem; }
 .act-selector.compacto select { padding: 8px 10px; font-size: .85rem; }
+
+/* Logo: el PNG trae el interior blanco; en modo oscuro se atenúa un poco y se marca el borde. */
+.logo-img { background: #fff; box-shadow: 0 0 0 1px color-mix(in srgb, var(--tx) 10%, transparent); }
+@media (prefers-color-scheme: dark) {
+  .logo-img { filter: brightness(.92); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 4px 14px rgba(0, 0, 0, .35); }
+}
