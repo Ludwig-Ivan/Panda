@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMealDraft, newItem } from '../../context/MealDraft.jsx'
 import { mealsApi } from '../../lib/mealsApi.js'
+import { Sparkles } from 'lucide-react'
 import './meal.css'
 
 const EJEMPLOS = [
@@ -87,7 +88,8 @@ export default function Describir() {
   const totales = res?.totales
 
   return (
-    <main className="page narrow">
+    <main className="page narrow desc">
+      <Link className="det-volver" to="/comidas/nueva">← Cambiar forma de registro</Link>
       <header>
         <h1>Describe tu comida</h1>
         <p className="hint">
@@ -97,7 +99,10 @@ export default function Describir() {
       </header>
 
       <form className="card ai-form" onSubmit={analizar} noValidate>
-        <label htmlFor="descripcion">¿Qué comiste?</label>
+        <div className="desc-label">
+          <label htmlFor="descripcion">¿Qué comiste?</label>
+          <small className={texto.length > 450 ? 'casi' : ''}>{texto.length}/500</small>
+        </div>
         <textarea
           id="descripcion"
           rows={4}
@@ -107,6 +112,7 @@ export default function Describir() {
           placeholder="Ej. 2 tacos de res, 4 burritos de adobada y una cocacola"
           disabled={estado === 'loading'}
         />
+        <small className="desc-ej">Prueba con un ejemplo:</small>
         <div className="examples" aria-label="Ejemplos">
           {EJEMPLOS.map((ej) => (
             <button
@@ -121,10 +127,11 @@ export default function Describir() {
           ))}
         </div>
         {err && <p className="err box" role="alert">{err}</p>}
-        <button className="btn p full" disabled={estado === 'loading'}>
+        <button className="btn p full desc-btn" disabled={estado === 'loading' || texto.trim().length < 3}>
+          <Sparkles size={18} aria-hidden="true" />
           {estado === 'loading' ? 'Analizando…' : 'Analizar con IA'}
         </button>
-        <p className="hint center">
+        <p className="desc-nota">
           La IA interpreta la descripción; las calorías salen de una base de composición de alimentos.
         </p>
       </form>
@@ -206,9 +213,6 @@ export default function Describir() {
         </section>
       )}
 
-      <Link className="hint center" to="/comidas/nueva">
-        Volver
-      </Link>
     </main>
   )
 }
