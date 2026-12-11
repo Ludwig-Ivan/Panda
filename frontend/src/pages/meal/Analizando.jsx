@@ -8,7 +8,7 @@ const MSGS = ['Identificando alimentos…', 'Estimando porciones…', 'Calculand
 
 export default function Analizando() {
   const nav = useNavigate()
-  const { foto, fotoUrl, setItems, setComidaId, reset } = useMealDraft()
+  const { foto, fotoUrl, setItems, setComidaId, setAvisos, reset } = useMealDraft()
   const [i, setI] = useState(0)
   const [state, setState] = useState('loading') // loading | error | empty
   const [tries, setTries] = useState(0)
@@ -24,6 +24,7 @@ export default function Analizando() {
         if (!r.items?.length) return setState('empty')
         setComidaId(r.comida_id)
         setItems(r.items.map((x) => newItem(x, 'ia')))
+        setAvisos(r.avisos)
         nav('/comidas/nueva/revision', { replace: true })
       })
       .catch(() => alive && setState('error'))

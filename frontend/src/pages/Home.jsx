@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ImgSlot from '../components/ImgSlot.jsx'
-import SelectorActividad from '../components/SelectorActividad.jsx'
+import ComidaCard, { ComidaLista, ComidasCargando, ComidasVacio } from '../components/ComidaCard.jsx'
 import { mealsApi } from '../lib/mealsApi.js'
 import { userApi } from '../lib/userApi.js'
 import s from './Home.module.css'
@@ -53,20 +53,6 @@ const TIPS = [
   'Registra tus comidas en el momento: es más fácil recordar las porciones.',
   'Dormir bien ayuda a regular el hambre y mejora tus resultados.',
 ]
-
-// Desplegable con las actividades recomendadas para una comida y su tiempo.
-function ActividadesComida({ comidaId }) {
-  const [rec, setRec] = useState(null)
-
-  useEffect(() => {
-    let alive = true
-    mealsApi.getRecomendacion(comidaId).then((r) => alive && setRec(r)).catch(() => {})
-    return () => { alive = false }
-  }, [comidaId])
-
-  if (!rec?.items?.length) return null
-  return <SelectorActividad items={rec.items} id={`actividad-${comidaId}`} etiqueta="Actividades para quemar esta comida" compacto />
-}
 
 // Hidratación guardada solo en este dispositivo (aún no existe tabla en la base de datos).
 function keyAgua(usuarioId) {
@@ -174,7 +160,10 @@ export default function Home() {
     year: 'numeric',
   })
 
-  const total = h ? h.comidas.reduce((a, c) => a + c.kcal, 0) : 0
+  // Solo cuentan las comidas confirmadas; los borradores aún pueden cambiar o descartarse.
+  const confirmadas = h ? h.comidas.filter((c) => c.estado === 'confirmada') : []
+  const total = confirmadas.reduce((a, c) => a + c.kcal, 0)
+  const borradores = h ? h.comidas.length - confirmadas.length : 0
 
   const hasMeta = Number(metaKcal) > 0
   const left = hasMeta ? metaKcal - total : null
@@ -239,8 +228,15 @@ const recomendacion = RECOMENDACIONES[nivelActividad] || RECOMENDACIONES.sedenta
                           : <>Superaste tu meta por <b>{-left} kcal</b></>}
                   </p>
                   <div className={s.barDark}>
-    <i style={{ width: `${porcentajeKcal * 100}%` }} />
-  </div>
+                    <i style={{ width: `${porcentajeKcal * 100}%` }} />
+                  </div>
+                  {borradores > 0 && (
+                    <small className={s.kcalNota}>
+                      {borradores === 1
+                        ? '1 comida en borrador no se cuenta hasta que la confirmes.'
+                        : `${borradores} comidas en borrador no se cuentan hasta que las confirmes.`}
+                    </small>
+                  )}
               </div>
             </section>
 
@@ -263,22 +259,17 @@ const recomendacion = RECOMENDACIONES[nivelActividad] || RECOMENDACIONES.sedenta
               <h2><Utensils size={20} aria-hidden="true" /> Comidas de hoy</h2>
               <Link className={s.link} to="/historial">Ver todas <ArrowRight size={20} aria-hidden="true" /></Link>
             </div>
-            {h && h.comidas.length === 0 && <p className={s.muted}>Aún no registras comidas hoy.</p>}
-            <ul className={s.meals}>
-              {h?.comidas.map((c) => (
-                <li key={c.id} className={s.mealItem}>
-                  <Link className={s.meal} to={`/comidas/${c.id}`}>
-                    <ImgSlot src={c.foto} w={64} h={52} label="Foto" alt="Foto de la comida" />
-                    <span className={s.mealTxt}>
-                      <b>{c.kcal} kcal</b>
-                      {c.macros && <small>P {c.macros.p} g &nbsp; C {c.macros.c} g &nbsp; G {c.macros.g} g</small>}
-                    </span>
-                    <span aria-hidden="true"><ChevronRight size={20} aria-hidden="true" /></span>
-                  </Link>
-                  <ActividadesComida comidaId={c.id} />
-                </li>
-              ))}
-            </ul>
+            {!h && !failed && <ComidasCargando />}
+            {h && h.comidas.length === 0 && (
+              <ComidasVacio titulo="Aún no registras comidas hoy." texto="Toma una foto de tu plato y Panda estima las calorías por ti." />
+            )}
+            {h?.comidas.length > 0 && (
+              <ComidaLista>
+                {[...h.comidas]
+                  .sort((a, b) => new Date(b.consumida_at) - new Date(a.consumida_at))
+                  .map((c) => <ComidaCard key={c.id} comida={c} />)}
+              </ComidaLista>
+            )}
             <div className={s.actions}>
               <Link className={s.primary} to="/comidas/nueva"><b><Plus size={20} aria-hidden="true" /> Registrar comida</b><small>Añade lo que comiste con una foto, texto o de forma manual</small></Link>
               <Link className={s.ghost} to="/comidas/nueva/foto"><b><Camera size={20} aria-hidden="true" /> Escanear alimento</b><small>Usa la cámara para un registro rápido</small></Link>

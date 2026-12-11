@@ -11,9 +11,14 @@ const norm = (s = '') =>
 const notFound = () =>
   Object.assign(new Error('No encontrada'), { status: 404 })
 
+const esAbsoluta = (url) => /^https?:\/\//i.test(url)
+
+// Django ya devuelve la ruta completa (/api/v1/...). Solo hace falta anteponer el origen
+// cuando VITE_API_URL es absoluta; con una base relativa (/api/v1) `new URL` lanza «Invalid URL».
 const apiUrl = (path) => {
   const base = import.meta.env.VITE_API_URL
-  return base ? new URL(path, base).href : path
+  if (esAbsoluta(path) || !base || !esAbsoluta(base)) return path
+  return new URL(path, base).href
 }
 
 // Convierte los elementos que devuelve Django al formato del frontend.
@@ -69,26 +74,35 @@ function normalizeSummary(meal) {
     consumida_at: fecha,
     hora: fecha
       ? new Date(fecha).toLocaleTimeString('es-MX', {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        })
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      })
       : '',
     nombre: alimentos.join(', '),
+    alimentos,
     kcal: Number(kcal.total ?? 0),
-    foto: null,
+    kcal_min: Number(kcal.min ?? kcal.total ?? 0),
+    kcal_max: Number(kcal.max ?? kcal.total ?? 0),
+    foto: null, // la URL real se pide con mealsApi.getFotoUrl (requiere el token)
     tiene_foto: meal.tieneFoto ?? meal.tiene_foto ?? false,
     estado: meal.estado,
+    origen: meal.origen,
+    actividad_principal: (() => {
+      const a = meal.actividadPrincipal ?? meal.actividad_principal
+      return a ? { nombre: a.nombre, duracion_min: Number(a.duracionMin ?? a.duracion_min ?? 0) } : null
+    })(),
   }
 }
 
-function normalizeRecommendation(recomendacion) {
+export function normalizeRecommendation(recomendacion) {
   if (!recomendacion) return null
 
   return {
     kcal_objetivo: Number(recomendacion.kcalObjetivo ?? 0),
     peso_kg_usado: Number(recomendacion.pesoKgUsado ?? 0),
     formula_version: recomendacion.formulaVersion,
+    mensaje: recomendacion.mensaje ?? '',
     items: (recomendacion.actividades || []).map((actividad) => ({
       actividad: {
         id: actividad.actividadId,
@@ -227,12 +241,12 @@ export const mealsApi = {
       })),
       totales: response.totales
         ? {
-            calorias: Number(response.totales.calorias ?? 0),
-            masa: Number(response.totales.masa ?? 0),
-            grasa: Number(response.totales.grasa ?? 0),
-            carbohidrato: Number(response.totales.carbohidrato ?? 0),
-            proteina: Number(response.totales.proteina ?? 0),
-          }
+          calorias: Number(response.totales.calorias ?? 0),
+          masa: Number(response.totales.masa ?? 0),
+          grasa: Number(response.totales.grasa ?? 0),
+          carbohidrato: Number(response.totales.carbohidrato ?? 0),
+          proteina: Number(response.totales.proteina ?? 0),
+        }
         : null,
       no_encontrados: response.noEncontrados ?? response.no_encontrados ?? [],
       avisos: response.avisos || [],
@@ -321,6 +335,17 @@ export const mealsApi = {
   async getComida(id) {
     const response = await send('GET', `/comidas/${id}`)
     return normalizeMeal(response)
+  },
+
+  // `<img src="/api/v1/comidas/{id}/foto">` no envía el token Bearer y da 401. Se pide la URL
+  // firmada con autenticación (redirect=false) y esa es la que se usa en la imagen.
+  async getFotoUrl(id) {
+    const response = await send('GET', `/comidas/${id}/foto?redirect=false`)
+    const url = response?.url
+    if (!url) return null
+    const base = import.meta.env.VITE_API_URL
+    // Almacenamiento local: la URL es relativa (/media/...) y la sirve el mismo host que la API.
+    return esAbsoluta(url) || !base || !esAbsoluta(base) ? url : new URL(url, base).href
   },
 
   // La recomendación viene incluida en el detalle de la comida.
