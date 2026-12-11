@@ -24,4 +24,6 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.prod \
 USER panda
 ENV PORT=8000
 EXPOSE 8000
-CMD ["sh", "-c", "gunicorn config.wsgi:application --bind 0.0.0.0:${PORT} --workers 3 --worker-class gthread --threads 4 --timeout 30 --access-logfile -"]
+# Al arrancar: migraciones + tabla de caché (DatabaseCache) y luego gunicorn.
+# Se ejecuta con sh -c para que "&&" funcione (Render no usa shell en su "Docker Command").
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py createcachetable && exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT} --workers 3 --worker-class gthread --threads 4 --timeout 30 --access-logfile -"]
