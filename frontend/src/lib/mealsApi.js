@@ -349,9 +349,19 @@ export const mealsApi = {
   },
 
   // La recomendación viene incluida en el detalle de la comida.
+  // Devuelve también un resumen de la comida para dar contexto en la pantalla.
   async getRecomendacion(id) {
     const comida = await this.getComida(id)
-    return normalizeRecommendation(comida.recomendacion)
+    return {
+      comida: {
+        id: comida.id,
+        estado: comida.estado,
+        kcal_total: comida.kcal_total,
+        consumida_at: comida.consumida_at,
+        nombres: comida.items.map((i) => i.nombre).filter(Boolean),
+      },
+      recomendacion: normalizeRecommendation(comida.recomendacion),
+    }
   },
 
   // Elimina una comida completa.
