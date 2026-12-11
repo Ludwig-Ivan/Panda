@@ -4,7 +4,14 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 const Ctx = createContext(null)
 export const useMealDraft = () => useContext(Ctx)
 
-// En producción el servidor devuelve kcal_min y kcal_max; aquí se derivan de un margen por confianza.
+// Margen relativo del rango que calculó el servidor (kcal_min/kcal_max). Así el rango sigue siendo
+// el del modelo aunque la persona cambie la porción. Sin rango del servidor se deriva de la confianza.
+const margenServidor = (raw) => {
+  const kcal = Number(raw.kcal)
+  const max = Number(raw.kcal_max)
+  return kcal > 0 && max > kcal ? (max - kcal) / kcal : null
+}
+
 export const newItem = (raw, origen = 'ia') => ({
   id: crypto.randomUUID(),
   itemId: origen === 'ia' ? raw.id ?? null : null,
@@ -14,13 +21,14 @@ export const newItem = (raw, origen = 'ia') => ({
   kcal_100g: raw.kcal_100g,
   confianza: raw.confianza ?? null,
   fuente: raw.fuente ?? (origen === 'ia' ? 'estimado_ia' : 'usuario'),
+  requiere_revision: Boolean(raw.requiereRevision ?? raw.requiere_revision),
   origen,
   original: {
-  nombre: raw.nombre,
-  porcion_g: Number(raw.porcion_g),
-  kcal_100g: Number(raw.kcal_100g),
+    nombre: raw.nombre,
+    porcion_g: Number(raw.porcion_g),
+    kcal_100g: Number(raw.kcal_100g),
   },
-  margen: origen === 'ia' ? 0.1 + (1 - (raw.confianza ?? 1)) * 0.4 : 0,
+  margen: origen === 'ia' ? margenServidor(raw) ?? 0.1 + (1 - (raw.confianza ?? 1)) * 0.4 : 0,
 })
 
 export function calc(it) {
@@ -56,6 +64,7 @@ const empty = (origen = 'foto') => ({
   fotoUrl: null,
   items: [],
   deletedItemIds: [],
+  avisos: [],
 })
 
 export function MealDraftProvider({ children }) {
@@ -130,9 +139,14 @@ const setItems = useCallback((nextItems) => {
     }))
   }, [])
 
+  // Avisos que devuelve el servidor con la estimación (se muestran en la revisión).
+  const setAvisos = useCallback((avisos) => {
+    setD((p) => ({ ...p, avisos: Array.isArray(avisos) ? avisos : [] }))
+  }, [])
+
   const value = useMemo(
-    () => ({ ...d, reset, setFoto, setItems, setComidaId, setOrigen }),
-    [d, reset, setFoto, setItems, setComidaId, setOrigen],
+    () => ({ ...d, reset, setFoto, setItems, setComidaId, setOrigen, setAvisos }),
+    [d, reset, setFoto, setItems, setComidaId, setOrigen, setAvisos],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
