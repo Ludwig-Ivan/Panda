@@ -1,5 +1,6 @@
 server {
-    listen 80;
+    # PORT lo asigna la plataforma (Render usa 10000); en local es 80.
+    listen ${PORT};
     root /usr/share/nginx/html;
     index index.html;
 
@@ -7,21 +8,30 @@ server {
         try_files $uri /index.html;
     }
 
-    # Django corre fuera de este contenedor, en el host (puerto 8000)
+    # Proxy al backend en el mismo origen: así la cookie de sesión (SameSite=Strict) funciona.
+    # API_UPSTREAM: en local http://host.docker.internal:8000; desplegado, la URL https del backend.
     location /api/ {
-        proxy_pass http://host.docker.internal:8000;
-        proxy_set_header Host $host;
+        proxy_pass ${API_UPSTREAM};
+        # Host del backend (Render enruta por Host); el dominio del frontend va en X-Forwarded-Host.
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-API-Key "${VISION_API_KEY}";
+        proxy_ssl_server_name on;
+        # El backend gratis puede tardar en despertar.
+        proxy_connect_timeout 75s;
+        proxy_read_timeout 120s;
         client_max_body_size 10M;
     }
 
     # Fotos con almacenamiento local (STORAGE_BACKEND=local, solo desarrollo): Django las sirve en /media/.
     # Con R2 el backend devuelve una URL prefirmada absoluta y esta ruta no se usa.
     location /media/ {
-        proxy_pass http://host.docker.internal:8000;
-        proxy_set_header Host $host;
+        proxy_pass ${API_UPSTREAM};
+        proxy_set_header Host $proxy_host;
+        proxy_ssl_server_name on;
     }
 
     location /assets/ {
