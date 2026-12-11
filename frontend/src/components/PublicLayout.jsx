@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import logo from "../assets/img/logo.png"
+import TemaToggle from "./TemaToggle.jsx"
 
 export default function PublicLayout() {
   const { pathname } = useLocation()
@@ -15,6 +16,7 @@ export default function PublicLayout() {
             </nav>
           )}
           <span className="grow" />
+          <TemaToggle />
           {pathname !== '/acceso' && <Link to="/acceso" className={`btn${pathname === '/registro' ? '' : ' hide-sm'}`}>Iniciar sesión</Link>}
           {pathname !== '/registro' && <Link to="/registro" className="btn p">Crear cuenta</Link>}
         </div>

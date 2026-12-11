@@ -629,3 +629,9 @@ input:not([type=checkbox]):not([type=range]):not([type=radio]), select {
 @media (prefers-color-scheme: dark) {
   .logo-img { filter: brightness(.92); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 4px 14px rgba(0, 0, 0, .35); }
 }
+
+/* Cabecera pública: los botones no se parten en dos líneas (en móvil comparten espacio con el botón de tema). */
+.top .btn { white-space: nowrap; }
+@media (max-width: 420px) {
+  .top .brand b { display: none; }
+}
