@@ -104,7 +104,7 @@ export default function Revision() {
             })}
           </ul>
 
-          <details className="manual-add">
+          <details className="manual-add" open={items.length === 0 || undefined}>
             <summary>Agregar un alimento manualmente</summary>
             <form className="manual-form" onSubmit={addItem} noValidate>
               <label>Nombre
