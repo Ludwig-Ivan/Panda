@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { MealDraftProvider } from './context/MealDraft.jsx'
 import PublicLayout from './components/PublicLayout.jsx'
 import AppLayout from './components/AppLayout.jsx'
@@ -40,6 +40,7 @@ const LoadingSpinner = () => (
 )
 
 function ProtectedLayout() {
+  const location = useLocation()
   const [status, setStatus] = useState('checking')
 
   useEffect(() => {
@@ -68,7 +69,8 @@ function ProtectedLayout() {
   }
 
   if (status === 'unauthenticated') {
-    return <Navigate to="/acceso" replace />
+    // Guarda la ruta pedida para volver a ella después de iniciar sesión.
+    return <Navigate to="/acceso" replace state={{ from: location.pathname + location.search }} />
   }
 
   return <AppLayout />

@@ -15,8 +15,8 @@ export default function PublicLayout() {
             </nav>
           )}
           <span className="grow" />
-          <Link to="/acceso" className="btn hide-sm">Iniciar sesión</Link>
-          <Link to="/registro" className="btn p">Crear cuenta</Link>
+          {pathname !== '/acceso' && <Link to="/acceso" className={`btn${pathname === '/registro' ? '' : ' hide-sm'}`}>Iniciar sesión</Link>}
+          {pathname !== '/registro' && <Link to="/registro" className="btn p">Crear cuenta</Link>}
         </div>
       </header>
       <Outlet />
